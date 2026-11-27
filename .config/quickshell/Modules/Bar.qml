@@ -166,7 +166,10 @@ PanelWindow {
 
                         text: isTime ? root.context.time : root.context.date
                         anchors.centerIn: parent
-                        color: showFull ? root.colors.fg : root.colors.clockZen
+                        color: showFull ? root.colors.fg : root.colors.clockZen.lighter(90)
+
+                        // style: showFull ? Text.Raised : Text.Outline
+                        // styleColor: showFull ? "#00000000" : root.colors.bg
 
                         font {
                             family: root.colors.fontFamily
@@ -179,6 +182,17 @@ PanelWindow {
                                 duration: 250
                             }
                         }
+                    }
+                    DropShadow {
+                        anchors.fill: date
+                        source: date
+                        horizontalOffset: 0
+                        verticalOffset: 1
+                        radius: 6.0
+                        samples: 13
+                        color: "#E6000000"
+                        transparentBorder: true
+                        visible: !showFull
                     }
 
                     MouseArea {
@@ -292,14 +306,7 @@ PanelWindow {
                                         } else {
                                             const appTitle = trayItemWrapper.modelData.title || trayItemWrapper.modelData.id || "";
                                             const appIcon = trayItemWrapper.modelData.icon || "";
-                                            trayContextMenu.open(
-                                                menu,
-                                                pos.x,
-                                                pos.y + trayItemWrapper.height + 8,
-                                                trayItemWrapper.width,
-                                                appTitle,
-                                                appIcon
-                                            );
+                                            trayContextMenu.open(menu, pos.x, pos.y + trayItemWrapper.height + 8, trayItemWrapper.width, appTitle, appIcon);
                                         }
                                     };
 

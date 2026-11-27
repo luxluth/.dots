@@ -4,12 +4,12 @@ set current_scheme (gsettings get org.gnome.desktop.interface color-scheme | str
 
 if string match -q default $current_scheme; or string match -q prefer-light $current_scheme
     # light mode
-    set image "$HOME/Pictures/walls/wallhaven-rqjmpj.jpg"
+    set image "$HOME/Pictures/walls/wallhaven-5gz5p7.jpg"
     matugen image $image --source-color-index 0 -m light
     dconf write /org/gnome/desktop/background/picture-uri "'file://$image'"
 else
     # dark mode
-    set image "$HOME/Pictures/walls/wallhaven-9okkr1.jpg"
+    set image "$HOME/Pictures/walls/wallhaven-x8e2lv.png"
     matugen image $image --source-color-index 0 -m dark
     dconf write /org/gnome/desktop/background/picture-uri-dark "'file://$image'"
 end
