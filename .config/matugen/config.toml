@@ -20,7 +20,7 @@ output_path = '~/.config/zed/themes/matugen.json'
 [templates.seekr]
 input_path = '~/.config/matugen/templates/seekr.css'
 output_path = '~/.config/seekr/style.css'
-post_hook = "seekr --stop"
+# post_hook = "seekr --stop"
 
 [templates.kitty]
 input_path = '~/.config/matugen/templates/kitty-colors.conf'

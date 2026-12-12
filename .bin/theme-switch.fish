@@ -17,4 +17,4 @@ else if string match -q prefer-dark $current_scheme
 
 end
 
-~/.config/hypr/scripts/bg.fish
+~/.config/pattern/scripts/bg.fish

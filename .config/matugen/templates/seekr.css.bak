@@ -1,0 +1,275 @@
+:root {
+  --theme-fg-color: {{ colors.on_surface.default.hex }};
+  --theme-bg-color: {{ colors.surface.default.hex }};
+  --accent-color: {{ colors.primary.default.hex }};
+}
+
+* {
+  font-family: "Fantasque Sans Mono", "IosevkaTerm NFP";
+  color: var(--theme-fg-color, {{ colors.on_surface.default.hex }});
+}
+
+window {
+  background: var(--theme-bg-color, {{ colors.surface.default.hex }});
+  color: var(--theme-fg-color, {{ colors.on_surface.default.hex }});
+}
+
+window {
+  padding: 2.5px;
+}
+
+window.gnome {
+  border: 1px solid {{ colors.outline.default.hex }};
+  border-radius: 12px;
+}
+
+inputBox,
+completionBox {
+  padding-right: 10px;
+  padding-left: 10px;
+  transition: ease-in-out 0.25s all;
+}
+
+completionLabel {
+  opacity: 0.5;
+}
+
+input,
+completionLabel {
+  caret-color: var(--theme-fg-color, {{ colors.on_surface.default.hex }});
+  font-size: 32px;
+}
+
+input.has_input {
+  border-bottom: 1px solid {{ colors.outline_variant.default.hex }};
+}
+
+input placeholder {
+  opacity: 0.3;
+}
+
+entry,
+file {
+  margin: 10px;
+  margin-top: 2.5px;
+  margin-bottom: 2.5px;
+  padding: 5px;
+  background: alpha(var(--theme-fg-color, {{ colors.on_surface.default.hex }}), 0.05);
+  border-radius: 8px;
+  transition: background 0.1s ease-out;
+}
+
+entry:hover,
+file:hover {
+  background: alpha(var(--theme-fg-color, {{ colors.on_surface.default.hex }}), 0.1);
+}
+
+file.focused {
+  box-shadow: inset 0px 0px 0px 2px var(--accent-color);
+}
+
+entryIcon,
+fileIcon {
+  min-width: 48px;
+  min-height: 48px;
+}
+
+entryName,
+fileName {
+  font-weight: bold;
+}
+
+entryDescription,
+fileDetails {
+  opacity: 0.5;
+  font-size: 0.875em;
+}
+
+title {
+  font-weight: bold;
+  font-size: 1.5em;
+  padding: 10px;
+}
+
+tip {
+  font-weight: bold;
+  font-style: italic;
+  opacity: 0.7;
+  padding: 10px;
+}
+
+mathResult {
+  background-color: alpha(var(--theme-fg-color, {{ colors.on_surface.default.hex }}), 0.1);
+  border-radius: 8px;
+  padding: 5px;
+}
+
+mathResult .head {
+  opacity: 0.5;
+  font-weight: bold;
+}
+
+mathResult .answer_box {
+  padding: 10px;
+}
+
+mathResult .answer_box .answer {
+  font-size: 48px;
+  font-weight: bold;
+}
+
+resultBox {
+  padding: 5px;
+}
+
+inputBox.macro_mode {
+  padding-left: 2px;
+}
+
+/* MACRO HINTS
+  These are left as hardcoded brand colors so they remain recognizable.
+  If you prefer them to strictly follow Material You, replace the background-color
+  with {{ colors.tertiary.default.hex }} and color with {{ colors.on_tertiary.default.hex }}.
+*/
+macroHint {
+  margin-top: 2px;
+  margin-bottom: 2px;
+  border-radius: 8px;
+  font-weight: bold;
+  font-size: 30px;
+  text-transform: capitalize;
+  padding-left: 10px;
+  padding-right: 10px;
+  background-color: #fabb05;
+  font-family: "Inter", sans-serif;
+  color: #222222;
+}
+
+macroHint.sh {
+  background-color: #181818;
+  color: #ffffff;
+}
+
+macroHint.google {
+  background-color: #1e90ff;
+  color: #ffffff;
+}
+
+macroHint.ddg {
+  background-color: #de5833;
+  color: #ffffff;
+}
+
+macroHint.ytb {
+  background-color: #ff0033;
+  color: #ffffff;
+}
+
+macroHint.twitch {
+  background-color: #a970ff;
+  color: #ffffff;
+}
+
+imageGrid .subtitle {
+  font-weight: 400;
+  font-size: 1em;
+  font-style: italic;
+  opacity: 0.7;
+  padding: 10px;
+}
+
+infoBox .info_title {
+  font-size: 3rem;
+}
+
+infoBox .info_body {
+  background: alpha(var(--theme-fg-color, {{ colors.on_surface.default.hex }}), 0.1);
+  padding: 1em;
+  border-radius: 8px;
+  font-family: "IosevkaTerm NFP", monospace;
+}
+
+consoleBox .console_view {
+  background-color: alpha(var(--theme-fg-color, {{ colors.on_surface.default.hex }}), 0.1);
+  font-family: "IosevkaTerm NFP", monospace;
+  font-weight: bold;
+  padding: 1em;
+  border-radius: 8px;
+}
+
+rinkResult {
+  background-color: alpha(var(--theme-fg-color, {{ colors.on_surface.default.hex }}), 0.1);
+  border-radius: 8px;
+  padding: 5px;
+}
+
+rinkResult .head {
+  opacity: 0.5;
+  font-weight: bold;
+}
+
+rinkResult .answer_box {
+  padding: 10px;
+}
+
+rinkResult .rink_exact {
+  background: {{ colors.secondary_container.default.hex }};
+  color: {{ colors.on_secondary_container.default.hex }};
+  border-radius: 999px;
+  padding: 3px 12px;
+  font-size: 1em;
+}
+
+rinkResult .rink_value {
+  font-size: 32px;
+  font-weight: bold;
+}
+
+rinkResult .rink_dimension {
+  opacity: 0.55;
+  font-size: 0.85em;
+  font-style: italic;
+  padding: 6px 10px;
+}
+
+rinkResult .rink_prop_key {
+  opacity: 0.6;
+  font-weight: bold;
+  font-size: 13px;
+}
+
+rinkResult .rink_prop_val {
+  font-size: 14px;
+}
+
+commandsBox {
+  margin: 8px 10px;
+}
+
+commandPill {
+  background: {{ colors.surface_container_high.default.hex }};
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-weight: bold;
+}
+
+commandPill:hover {
+  background: {{ colors.surface_container_highest.default.hex }};
+}
+
+commandPill.active {
+  background: {{ colors.secondary_container.default.hex }};
+}
+
+commandPill.active,
+commandPill.active * {
+  color: {{ colors.on_secondary_container.default.hex }};
+}
+
+commandDescription {
+  opacity: 0.65;
+  font-style: italic;
+  font-size: 0.9em;
+  padding-left: 4px;
+}
+
