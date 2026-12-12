@@ -1,0 +1,362 @@
+/* ============================================================
+   seekr — Keycap
+   The panel is a keyboard case, results and chips are keycaps
+   that travel down when hovered / selected, the search field is
+   a recessed plate and calculators get an LCD display.
+
+   Keycap depth = 4 stacked shadows (same count in every state so
+   GTK can interpolate them):
+     1. skirt        hard 0-blur offset, darker shade of the cap
+     2. drop         soft shadow on the plate below
+     3. top bevel    1px light inset at the top edge
+     4. dish         inset at the bottom, the cap's concave surface
+   Pressing a key = shrink the skirt + translate down by the same amount.
+
+   Everything below the palette uses the M3 color roles only, so
+   re-theming = editing the palette block.
+   ============================================================ */
+
+/* ---------- palette (M3 color roles) ---------- */
+
+:root {
+  --primary: {{ colors.primary.default.hex }};
+  --on-primary: {{ colors.on_primary.default.hex }};
+  --primary-container: {{ colors.primary_container.default.hex }};
+  --on-primary-container: {{ colors.on_primary_container.default.hex }};
+  --tertiary: {{ colors.tertiary.default.hex }};
+  --on-tertiary: {{ colors.on_tertiary.default.hex }};
+  --on-surface: {{ colors.on_surface.default.hex }};
+  --on-surface-variant: {{ colors.on_surface_variant.default.hex }};
+  --outline-variant: {{ colors.outline_variant.default.hex }};
+  --surface-container-lowest: {{ colors.surface_container_lowest.default.hex }};
+  --surface-container: {{ colors.surface_container.default.hex }};
+  --surface-container-high: {{ colors.surface_container_high.default.hex }};
+  --surface-container-highest: {{ colors.surface_container_highest.default.hex }};
+
+  /* key travel */
+  --travel: 0.07s ease-out;
+}
+
+/* ---------- base ---------- */
+
+* {
+  font-family: "Inter", "Roboto", sans-serif;
+  color: var(--on-surface);
+}
+
+/* The toplevel stays transparent: a solid window background makes GTK
+   mark the whole surface opaque, which paints rounded corners black.
+   The visible panel is drawn on `shell`, the window's only child. */
+window {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+
+/* keyboard case */
+shell {
+  background: var(--surface-container);
+  border: 1px solid var(--outline-variant);
+  border-radius: 18px;
+  padding: 8px;
+  box-shadow: inset 0 1px 0 alpha(white, 0.08),
+              inset 0 -2px 0 alpha(black, 0.15);
+}
+
+/* ---------- search plate ---------- */
+
+/* The input area is a GtkOverlay with two stacked layers:
+     1. #completionBox (ghost text for @macros and /commands) — bottom
+     2. inputBox       (the text field)                       — top
+   The plate is drawn on the overlay so it sits behind both; inputBox
+   stays transparent or it hides the hints.
+   No vertical margin/padding/border on the overlay, inputBox or input:
+   seekr hard-codes their height to 60px, so vertical spacing pushes the
+   text off-center. Depth comes from inset shadows, which take no space. */
+shell > overlay {
+  background: var(--surface-container-lowest);
+  border-radius: 12px;
+  box-shadow: inset 0 2px 5px alpha(black, 0.35),
+              inset 0 -1px 0 alpha(white, 0.06);
+}
+
+inputBox {
+  background: transparent;
+  padding: 0 18px;
+}
+
+inputBox.macro_mode {
+  padding-left: 10px;
+}
+
+#completionBox {
+  padding: 0 10px;
+}
+
+input,
+completionLabel {
+  caret-color: var(--primary);
+  font-size: 26px;
+  font-weight: 500;
+}
+
+completionLabel {
+  color: var(--on-surface-variant);
+  opacity: 0.55;
+}
+
+input placeholder {
+  color: var(--on-surface-variant);
+  opacity: 0.7;
+}
+
+/* ---------- results ---------- */
+
+resultBox {
+  margin-top: 8px;
+  padding: 0 0 4px;
+}
+
+/* section header = legend printed on the case */
+title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+  padding: 10px 14px 4px;
+}
+
+tip {
+  font-size: 13px;
+  color: var(--on-surface-variant);
+  padding: 8px 14px;
+}
+
+/* result = keycap */
+entry,
+file {
+  margin: 3px 8px 9px;
+  padding: 7px 12px;
+  background: var(--surface-container-high);
+  border-radius: 10px;
+  box-shadow: 0 5px 0 shade(var(--surface-container-high), 0.5),
+              0 6px 8px alpha(black, 0.30),
+              inset 0 1px 0 alpha(white, 0.12),
+              inset 0 -3px 0 alpha(black, 0.10);
+  transition: transform var(--travel),
+              box-shadow var(--travel),
+              background 0.12s ease-out;
+}
+
+/* hover: key starts to travel */
+entry:hover,
+file:hover {
+  background: var(--surface-container-highest);
+  box-shadow: 0 3px 0 shade(var(--surface-container-highest), 0.5),
+              0 4px 5px alpha(black, 0.25),
+              inset 0 1px 0 alpha(white, 0.12),
+              inset 0 -3px 0 alpha(black, 0.10);
+  transform: translateY(2px);
+}
+
+/* selected: key held down and backlit */
+entry.focused,
+file.focused,
+entry:active,
+file:active {
+  background: var(--primary-container);
+  box-shadow: 0 1px 0 shade(var(--primary-container), 0.5),
+              0 0 14px alpha(var(--primary), 0.35),
+              inset 0 1px 0 alpha(white, 0.08),
+              inset 0 2px 4px alpha(black, 0.18);
+  transform: translateY(4px);
+}
+
+entry.focused *,
+file.focused *,
+entry:active *,
+file:active * {
+  color: var(--on-primary-container);
+}
+
+entryIcon,
+fileIcon {
+  min-width: 40px;
+  min-height: 40px;
+  margin-right: 4px;
+}
+
+entryName,
+fileName {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+entryDescription,
+fileDetails {
+  font-size: 12px;
+  opacity: 0.65;
+}
+
+/* ---------- calculator & units: LCD display ---------- */
+
+mathResult,
+rinkResult {
+  background: var(--surface-container-lowest);
+  border-radius: 12px;
+  padding: 8px;
+  margin: 2px 8px 8px;
+  box-shadow: inset 0 2px 6px alpha(black, 0.40),
+              inset 0 -1px 0 alpha(white, 0.06);
+}
+
+mathResult .head,
+rinkResult .head {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+}
+
+mathResult .answer_box,
+rinkResult .answer_box {
+  padding: 6px 12px;
+}
+
+/* lit LCD digits */
+mathResult .answer_box .answer,
+rinkResult .rink_value {
+  font-family: "IosevkaTerm NFP", "IosevkaTerm Nerd Font", monospace;
+  color: var(--primary);
+  text-shadow: 0 0 10px alpha(var(--primary), 0.45);
+}
+
+mathResult .answer_box .answer {
+  font-size: 48px;
+  font-weight: bold;
+}
+
+rinkResult .rink_value {
+  font-size: 32px;
+  font-weight: bold;
+}
+
+/* small keycap */
+rinkResult .rink_exact {
+  background: var(--tertiary);
+  color: var(--on-tertiary);
+  border-radius: 7px;
+  padding: 2px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 3px 0 shade(var(--tertiary), 0.65),
+              inset 0 1px 0 alpha(white, 0.25);
+}
+
+rinkResult .rink_prop_key {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--on-surface-variant);
+}
+
+rinkResult .rink_prop_val {
+  font-family: "IosevkaTerm NFP", "IosevkaTerm Nerd Font", monospace;
+  font-size: 13px;
+}
+
+rinkResult .rink_dimension {
+  font-size: 12px;
+  font-style: italic;
+  color: var(--on-surface-variant);
+  padding: 4px 12px;
+}
+
+/* ---------- macro chips: colored modifier keys (brand colors kept) ---------- */
+
+macroHint {
+  margin: 12px 0 15px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 18px;
+  font-weight: 700;
+  text-transform: capitalize;
+  background-color: #fabb05;
+  color: #222222;
+  box-shadow: 0 3px 0 alpha(black, 0.35),
+              inset 0 1px 0 alpha(white, 0.30);
+}
+
+macroHint.sh     { background-color: #181818; color: #ffffff; }
+macroHint.google { background-color: #1e90ff; color: #ffffff; }
+macroHint.ddg    { background-color: #de5833; color: #ffffff; }
+macroHint.ytb    { background-color: #ff0033; color: #ffffff; }
+macroHint.twitch { background-color: #a970ff; color: #ffffff; }
+
+/* ---------- plugin commands: small keycaps ---------- */
+
+commandsBox {
+  margin: 8px 12px;
+}
+
+commandPill {
+  background: var(--surface-container-high);
+  border-radius: 8px;
+  padding: 3px 12px;
+  margin-bottom: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 3px 0 shade(var(--surface-container-high), 0.5),
+              inset 0 1px 0 alpha(white, 0.12);
+  transition: transform var(--travel), box-shadow var(--travel);
+}
+
+commandPill:hover {
+  box-shadow: 0 1px 0 shade(var(--surface-container-high), 0.5),
+              inset 0 1px 0 alpha(white, 0.12);
+  transform: translateY(2px);
+}
+
+commandPill.active {
+  background: var(--primary);
+  box-shadow: 0 1px 0 shade(var(--primary), 0.6),
+              inset 0 1px 0 alpha(white, 0.20);
+  transform: translateY(2px);
+}
+
+commandPill.active,
+commandPill.active * {
+  color: var(--on-primary);
+}
+
+commandDescription {
+  font-size: 12px;
+  color: var(--on-surface-variant);
+  padding-left: 2px;
+}
+
+/* ---------- plugin widgets: recessed screens ---------- */
+
+imageGrid .subtitle {
+  font-size: 13px;
+  color: var(--on-surface-variant);
+  padding: 8px 14px;
+}
+
+infoBox .info_title {
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+infoBox .info_body,
+consoleBox .console_view {
+  background: var(--surface-container-lowest);
+  border-radius: 12px;
+  padding: 0.9em;
+  font-family: "IosevkaTerm NFP", "IosevkaTerm Nerd Font", monospace;
+  font-size: 13px;
+  box-shadow: inset 0 2px 6px alpha(black, 0.40),
+              inset 0 -1px 0 alpha(white, 0.06);
+}

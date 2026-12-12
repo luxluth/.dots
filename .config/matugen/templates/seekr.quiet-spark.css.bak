@@ -1,0 +1,382 @@
+/* ============================================================
+   SEEKR — "Quiet Spark" edition
+   Calm by default, small surprises on interaction.
+   - one shape language (12px / pills)
+   - flat accent colors, no gradients
+   - transform-based motion (no layout shift)
+   Previous themes: seekr.css.bak (original)
+   ============================================================ */
+
+:root {
+  --theme-fg-color: {{ colors.on_surface.default.hex }};
+  --theme-bg-color: {{ colors.surface.default.hex }};
+  --accent-color: {{ colors.primary.default.hex }};
+}
+
+/* ---------- motion ---------- */
+
+/* results float up into place */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* hints / badges pop in once */
+@keyframes pop {
+  0%   { opacity: 0; transform: scale(0.85); }
+  70%  { opacity: 1; transform: scale(1.04); }
+  100% { opacity: 1; transform: none; }
+}
+
+/* soft breathing accent glow for the focused item
+   (3 layers, same count as the elevation shadows so they interpolate) */
+@keyframes glow {
+  0%   { box-shadow: 0 0 0 2px {{ colors.primary.default.hex }},
+                     0 4px 10px -2px alpha({{ colors.primary.default.hex }}, 0.20),
+                     inset 0 1px 0 alpha(white, 0.08); }
+  50%  { box-shadow: 0 0 0 2px {{ colors.primary.default.hex }},
+                     0 10px 28px -4px alpha({{ colors.primary.default.hex }}, 0.38),
+                     inset 0 1px 0 alpha(white, 0.08); }
+  100% { box-shadow: 0 0 0 2px {{ colors.primary.default.hex }},
+                     0 4px 10px -2px alpha({{ colors.primary.default.hex }}, 0.20),
+                     inset 0 1px 0 alpha(white, 0.08); }
+}
+
+/* ---------- depth recipes (layered shadows) ----------
+   Every raised surface uses 3 layers:
+     1. tight contact shadow   (sharp, close to the edge)
+     2. soft ambient shadow    (large blur, negative spread = no grey halo)
+     3. inset top highlight    (1px light edge, like light hitting a bevel)
+   Recessed surfaces (code/console wells) use inset shadows instead.
+*/
+
+/* ---------- base ---------- */
+
+* {
+  font-family: "Fantasque Sans Mono", "IosevkaTerm NFP";
+  color: var(--theme-fg-color, {{ colors.on_surface.default.hex }});
+}
+
+window {
+  background: var(--theme-bg-color, {{ colors.surface.default.hex }});
+  color: var(--theme-fg-color, {{ colors.on_surface.default.hex }});
+  padding: 4px;
+}
+
+window.gnome {
+  border: 1px solid {{ colors.outline_variant.default.hex }};
+  border-radius: 16px;
+  box-shadow: inset 0 1px 0 alpha({{ colors.on_surface.default.hex }}, 0.06);
+}
+
+/* ---------- input ---------- */
+
+inputBox,
+completionBox {
+  padding-right: 12px;
+  padding-left: 12px;
+  transition: all 0.25s ease-in-out;
+}
+
+completionLabel {
+  opacity: 0.4;
+}
+
+input,
+completionLabel {
+  caret-color: {{ colors.primary.default.hex }};
+  font-size: 32px;
+}
+
+/* accent underline appears once you start typing */
+input {
+  border-bottom: 2px solid transparent;
+  transition: border-color 0.2s ease-out;
+}
+
+input.has_input {
+  border-bottom: 2px solid {{ colors.primary.default.hex }};
+}
+
+input placeholder {
+  opacity: 0.3;
+}
+
+/* ---------- result items ---------- */
+
+entry,
+file {
+  margin: 3px 10px;
+  padding: 6px;
+  background: {{ colors.surface_container_low.default.hex }};
+  border-radius: 12px;
+  /* elevation 1 */
+  box-shadow: 0 1px 2px alpha({{ colors.shadow.default.hex }}, 0.10),
+              0 3px 8px -2px alpha({{ colors.shadow.default.hex }}, 0.08),
+              inset 0 1px 0 alpha(white, 0.06);
+  transition: background 0.18s ease-out,
+              box-shadow 0.18s ease-out,
+              transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  animation: rise 0.22s ease-out;
+}
+
+/* hover: the card lifts toward you, shadow grows and softens */
+entry:hover,
+file:hover {
+  background: {{ colors.surface_container.default.hex }};
+  /* elevation 3 */
+  box-shadow: 0 2px 4px alpha({{ colors.shadow.default.hex }}, 0.08),
+              0 12px 24px -6px alpha({{ colors.shadow.default.hex }}, 0.22),
+              inset 0 1px 0 alpha(white, 0.10);
+  transform: translateY(-2px);
+}
+
+/* press: drops back flat */
+entry:active,
+file:active {
+  box-shadow: 0 1px 1px alpha({{ colors.shadow.default.hex }}, 0.12),
+              0 1px 2px 0 alpha({{ colors.shadow.default.hex }}, 0.06),
+              inset 0 1px 0 alpha(white, 0.04);
+  transform: translateY(0) scale(0.99);
+  transition-duration: 0.06s;
+}
+
+file.focused {
+  background: {{ colors.surface_container.default.hex }};
+  animation: rise 0.22s ease-out, glow 2.4s ease-in-out 0.3s infinite;
+}
+
+entryIcon,
+fileIcon {
+  min-width: 48px;
+  min-height: 48px;
+}
+
+entryName,
+fileName {
+  font-weight: bold;
+}
+
+entryDescription,
+fileDetails {
+  opacity: 0.55;
+  font-size: 0.875em;
+}
+
+title {
+  font-weight: bold;
+  font-size: 1.5em;
+  padding: 10px;
+  color: {{ colors.primary.default.hex }};
+}
+
+tip {
+  font-style: italic;
+  opacity: 0.7;
+  padding: 10px;
+}
+
+resultBox {
+  padding: 5px;
+}
+
+/* ---------- "answer" cards: math + rink share one style ---------- */
+
+mathResult,
+rinkResult {
+  background-color: {{ colors.primary_container.default.hex }};
+  border-radius: 12px;
+  padding: 6px;
+  margin: 4px 6px 10px 6px;
+  /* elevation 2, shadow tinted with the card color instead of grey */
+  box-shadow: 0 1px 2px alpha({{ colors.shadow.default.hex }}, 0.10),
+              0 10px 24px -8px alpha({{ colors.primary.default.hex }}, 0.35),
+              inset 0 1px 0 alpha(white, 0.15);
+  animation: rise 0.25s ease-out;
+}
+
+mathResult *,
+rinkResult * {
+  color: {{ colors.on_primary_container.default.hex }};
+}
+
+mathResult .head,
+rinkResult .head {
+  opacity: 0.6;
+  font-weight: bold;
+}
+
+mathResult .answer_box,
+rinkResult .answer_box {
+  padding: 10px;
+}
+
+mathResult .answer_box .answer {
+  font-size: 48px;
+  font-weight: bold;
+  animation: pop 0.3s ease-out;
+}
+
+rinkResult .rink_exact {
+  background: {{ colors.surface.default.hex }};
+  color: {{ colors.primary.default.hex }};
+  border-radius: 999px;
+  padding: 3px 14px;
+  box-shadow: 0 1px 2px alpha({{ colors.shadow.default.hex }}, 0.15),
+              0 4px 10px -4px alpha({{ colors.shadow.default.hex }}, 0.25);
+  font-weight: bold;
+  animation: pop 0.3s ease-out;
+}
+
+rinkResult .rink_value {
+  font-size: 32px;
+  font-weight: bold;
+  animation: pop 0.3s ease-out;
+}
+
+rinkResult .rink_prop_key {
+  opacity: 0.65;
+  font-weight: bold;
+  font-size: 13px;
+}
+
+rinkResult .rink_prop_val {
+  font-size: 14px;
+}
+
+rinkResult .rink_dimension {
+  opacity: 0.6;
+  font-size: 0.85em;
+  font-style: italic;
+  padding: 6px 10px;
+}
+
+/* ---------- macros ---------- */
+
+inputBox.macro_mode {
+  padding-left: 2px;
+}
+
+/* brand colors kept for recognizability; clean pill that pops in */
+macroHint {
+  margin: 4px 0;
+  border-radius: 10px;
+  font-weight: bold;
+  font-size: 26px;
+  text-transform: capitalize;
+  padding: 0 12px;
+  background-color: #fabb05;
+  font-family: "Inter", sans-serif;
+  color: #222222;
+  /* raised brand chip: contact shadow + soft drop + glossy top edge */
+  box-shadow: 0 1px 2px alpha(black, 0.20),
+              0 6px 14px -4px alpha(black, 0.30),
+              inset 0 1px 0 alpha(white, 0.25);
+  animation: pop 0.28s ease-out;
+}
+
+macroHint.sh {
+  background-color: #181818;
+  color: #ffffff;
+}
+
+macroHint.google {
+  background-color: #1e90ff;
+  color: #ffffff;
+}
+
+macroHint.ddg {
+  background-color: #de5833;
+  color: #ffffff;
+}
+
+macroHint.ytb {
+  background-color: #ff0033;
+  color: #ffffff;
+}
+
+macroHint.twitch {
+  background-color: #a970ff;
+  color: #ffffff;
+}
+
+/* ---------- misc boxes ---------- */
+
+imageGrid .subtitle {
+  font-size: 1em;
+  font-style: italic;
+  opacity: 0.7;
+  padding: 10px;
+}
+
+infoBox .info_title {
+  font-size: 3rem;
+  color: {{ colors.primary.default.hex }};
+}
+
+infoBox .info_body {
+  background: {{ colors.surface_container_lowest.default.hex }};
+  padding: 1em;
+  border-radius: 12px;
+  /* recessed well */
+  box-shadow: inset 0 2px 6px alpha({{ colors.shadow.default.hex }}, 0.18),
+              inset 0 0 0 1px alpha({{ colors.outline_variant.default.hex }}, 0.6);
+  font-family: "IosevkaTerm NFP", monospace;
+  animation: rise 0.25s ease-out;
+}
+
+consoleBox .console_view {
+  background-color: {{ colors.surface_container_lowest.default.hex }};
+  /* recessed well */
+  box-shadow: inset 0 2px 6px alpha({{ colors.shadow.default.hex }}, 0.22),
+              inset 0 0 0 1px alpha({{ colors.outline_variant.default.hex }}, 0.6);
+  font-family: "IosevkaTerm NFP", monospace;
+  font-weight: bold;
+  padding: 1em;
+  border-radius: 12px;
+}
+
+/* ---------- commands ---------- */
+
+commandsBox {
+  margin: 8px 10px;
+}
+
+commandPill {
+  background: {{ colors.surface_container_low.default.hex }};
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-weight: bold;
+  box-shadow: 0 1px 2px alpha({{ colors.shadow.default.hex }}, 0.10),
+              0 2px 6px -2px alpha({{ colors.shadow.default.hex }}, 0.10),
+              inset 0 1px 0 alpha(white, 0.06);
+  transition: all 0.15s ease-out;
+}
+
+commandPill:hover {
+  background: {{ colors.surface_container_high.default.hex }};
+  box-shadow: 0 2px 3px alpha({{ colors.shadow.default.hex }}, 0.10),
+              0 8px 16px -6px alpha({{ colors.shadow.default.hex }}, 0.25),
+              inset 0 1px 0 alpha(white, 0.10);
+  transform: translateY(-1px);
+}
+
+commandPill.active {
+  background: {{ colors.primary.default.hex }};
+  /* accent-colored glow instead of grey shadow */
+  box-shadow: 0 1px 2px alpha({{ colors.shadow.default.hex }}, 0.15),
+              0 6px 16px -4px alpha({{ colors.primary.default.hex }}, 0.55),
+              inset 0 1px 0 alpha(white, 0.20);
+}
+
+commandPill.active,
+commandPill.active * {
+  color: {{ colors.on_primary.default.hex }};
+}
+
+commandDescription {
+  opacity: 0.65;
+  font-style: italic;
+  font-size: 0.9em;
+  padding-left: 4px;
+}

@@ -1,7 +1,7 @@
 /* ============================================================
-   seekr — Material 3 Expressive
-   Tonal surfaces, pill search bar, shape-morphing rows and icons,
-   springy spatial motion.
+   seekr — Brutalist
+   Heavy display type, zero radius, 2px ink rules, solid color
+   blocks, inverted states. No soft shadows, no animation.
 
    Everything below the palette uses the M3 color roles only, so
    re-theming = editing the palette block.
@@ -12,47 +12,26 @@
 :root {
   --primary: #3f6836;
   --on-primary: #ffffff;
-  --primary-container: #c0efb0;
-  --on-primary-container: #002200;
-  --secondary-container: #d7e8cd;
-  --on-secondary-container: #121f0e;
   --tertiary: #386569;
   --on-tertiary: #ffffff;
+  --surface: #f8fbf1;
   --on-surface: #191d17;
   --on-surface-variant: #43483f;
-  --outline-variant: #c3c8bc;
-  --surface-container-low: #f2f5eb;
-  --surface-container: #ecefe5;
-  --surface-container-high: #e6e9e0;
   --surface-container-highest: #e1e4da;
 
-  /* motion: spatial (shape/size) springs, effects (color/opacity) don't */
-  --spring: cubic-bezier(0.42, 1.67, 0.21, 0.9);
-  --ease: cubic-bezier(0.2, 0, 0, 1);
-}
-
-/* ---------- animations ---------- */
-
-@keyframes enter {
-  from { opacity: 0; transform: scale(0.94) translateY(4px); }
-  to   { opacity: 1; transform: none; }
-}
-
-@keyframes pop {
-  0%   { opacity: 0; transform: scale(0.6); }
-  60%  { opacity: 1; transform: scale(1.08); }
-  100% { opacity: 1; transform: none; }
+  --ink: 2px solid var(--on-surface);
 }
 
 /* ---------- base ---------- */
 
 * {
-  font-family: "Roboto", "Inter", sans-serif;
+  font-family: "Inter Display", "Inter", sans-serif;
   color: var(--on-surface);
+  transition: none;
 }
 
 /* The toplevel stays transparent: a solid window background makes GTK
-   mark the whole surface opaque, which paints the rounded corners black.
+   mark the whole surface opaque, which paints rounded corners black.
    The visible panel is drawn on `shell`, the window's only child. */
 window {
   background: transparent;
@@ -62,31 +41,23 @@ window {
 }
 
 shell {
-  background: var(--surface-container-low);
-  border-radius: 28px;
-  padding: 8px;
+  background: var(--surface);
+  border: var(--ink);
+  border-radius: 0;
 }
 
-/* ---------- search bar ---------- */
+/* ---------- headline input ---------- */
 
 /* The input area is a GtkOverlay with two stacked layers:
      1. #completionBox (ghost text for @macros and /commands) — bottom
      2. inputBox       (the text field)                       — top
-   The pill is drawn on the overlay so it sits behind both; inputBox stays
-   transparent or it hides the hints.
-   No vertical margin/padding on the overlay, inputBox or input: seekr
-   hard-codes their height to 60px, so any vertical spacing pushes the
-   text off-center. */
-shell > overlay {
-  background: var(--surface-container-highest);
-  border-radius: 999px;
-  margin: 0 2px;
-}
-
+   inputBox must stay transparent or it hides the hints.
+   No vertical margin/padding/border on the overlay, inputBox or input:
+   seekr hard-codes their height to 60px, so vertical spacing pushes the
+   text off-center. The rule under the input lives on resultBox. */
 inputBox {
   background: transparent;
-  padding: 0 22px;
-  transition: padding 0.35s var(--spring);
+  padding: 0 18px;
 }
 
 inputBox.macro_mode {
@@ -94,193 +65,189 @@ inputBox.macro_mode {
 }
 
 #completionBox {
-  padding: 0 14px;
+  padding: 0 10px;
 }
 
 input,
 completionLabel {
   caret-color: var(--primary);
-  font-size: 28px;
+  font-size: 34px;
+  font-weight: 900;
+  letter-spacing: -1px;
+}
+
+input selection {
+  background: var(--on-surface);
+  color: var(--surface);
 }
 
 completionLabel {
-  opacity: 0.4;
+  color: var(--on-surface-variant);
+  opacity: 0.45;
 }
 
 input placeholder {
   color: var(--on-surface-variant);
+  opacity: 0.5;
 }
 
 /* ---------- results ---------- */
 
 resultBox {
-  margin-top: 6px;
-  padding: 2px;
+  border-top: var(--ink);
+  padding-bottom: 6px;
 }
 
+/* section header = magazine kicker with a heavy rule */
 title {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--primary);
-  padding: 12px 16px 6px;
+  font-family: "IosevkaTerm NFP", "IosevkaTerm Nerd Font", monospace;
+  font-size: 12px;
+  font-weight: bold;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  border-bottom: var(--ink);
+  margin: 14px 14px 4px;
+  padding: 0 0 3px;
 }
 
 tip {
+  font-family: "IosevkaTerm NFP", "IosevkaTerm Nerd Font", monospace;
   font-size: 13px;
   color: var(--on-surface-variant);
-  padding: 10px 16px;
+  padding: 10px 14px;
 }
 
 entry,
 file {
-  margin: 2px 4px;
+  margin: 0 14px;
   padding: 8px 10px;
-  background: var(--surface-container);
-  border-radius: 16px;
-  transition: border-radius 0.4s var(--spring),
-              transform 0.4s var(--spring),
-              background 0.2s var(--ease);
-  animation: enter 0.3s var(--ease);
+  border-radius: 0;
+  background: transparent;
+  border-bottom: 1px solid alpha(var(--on-surface), 0.15);
 }
 
 entry:hover,
 file:hover {
-  background: var(--surface-container-high);
-  border-radius: 24px;
+  background: alpha(var(--on-surface), 0.08);
 }
 
-/* keyboard selection: tonal fill, row morphs into a pill.
-   36px ≈ half the row height; 999px would skip the morph animation. */
+/* selected = solid block with an ink frame (inset, so nothing shifts) */
 entry.focused,
 file.focused {
-  background: var(--secondary-container);
-  border-radius: 36px;
+  background: var(--primary);
+  box-shadow: inset 0 0 0 2px var(--on-surface);
 }
 
 entry.focused *,
 file.focused * {
-  color: var(--on-secondary-container);
+  color: var(--on-primary);
 }
 
-entry:active,
-file:active {
-  transform: scale(0.98);
-  transition-duration: 0.1s;
-}
-
-/* icons sit on a tonal squircle that becomes a circle when selected */
 entryIcon,
 fileIcon {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 4px;
-  margin-right: 4px;
-  background: var(--surface-container-highest);
-  border-radius: 14px;
-  transition: border-radius 0.45s var(--spring),
-              background 0.2s var(--ease);
-}
-
-entry:hover entryIcon,
-file:hover fileIcon {
-  border-radius: 18px;
-}
-
-entry.focused entryIcon,
-file.focused fileIcon {
-  background: var(--primary);
-  border-radius: 26px;
+  min-width: 40px;
+  min-height: 40px;
+  margin-right: 6px;
 }
 
 entryName,
 fileName {
-  font-size: 16px;
-  font-weight: 500;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
 }
 
 entryDescription,
 fileDetails {
-  font-size: 13px;
+  font-family: "IosevkaTerm NFP", "IosevkaTerm Nerd Font", monospace;
+  font-size: 12px;
   opacity: 0.7;
 }
 
-/* ---------- calculator & units ---------- */
+/* ---------- calculator & units: color block ---------- */
 
 mathResult,
 rinkResult {
-  background: var(--primary-container);
-  border-radius: 28px;
-  padding: 10px;
-  margin: 2px 4px 6px;
-  animation: enter 0.35s var(--ease);
+  background: var(--tertiary);
+  border: var(--ink);
+  border-radius: 0;
+  padding: 8px;
+  margin: 14px 14px 4px;
 }
 
 mathResult *,
 rinkResult * {
-  color: var(--on-primary-container);
+  color: var(--on-tertiary);
 }
 
 mathResult .head,
 rinkResult .head {
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.5px;
-  opacity: 0.75;
+  font-family: "IosevkaTerm NFP", "IosevkaTerm Nerd Font", monospace;
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 2px;
+  text-transform: uppercase;
 }
 
 mathResult .answer_box,
 rinkResult .answer_box {
-  padding: 8px 12px;
+  padding: 4px 12px;
 }
 
 mathResult .answer_box .answer {
-  font-size: 52px;
-  animation: pop 0.45s var(--ease);
-}
-
-rinkResult .rink_exact {
-  background: var(--tertiary);
-  color: var(--on-tertiary);
-  border-radius: 8px;
-  padding: 4px 14px;
-  font-size: 14px;
-  font-weight: 500;
-  animation: pop 0.45s var(--ease);
+  font-size: 68px;
+  font-weight: 900;
+  letter-spacing: -3px;
 }
 
 rinkResult .rink_value {
-  font-size: 34px;
+  font-size: 36px;
+  font-weight: 900;
+  letter-spacing: -1px;
+}
+
+/* inverted tag inside the block */
+rinkResult .rink_exact {
+  background: var(--on-tertiary);
+  color: var(--tertiary);
+  border-radius: 0;
+  padding: 1px 10px;
+  font-family: "IosevkaTerm NFP", "IosevkaTerm Nerd Font", monospace;
+  font-size: 13px;
+  font-weight: bold;
+  text-transform: uppercase;
 }
 
 rinkResult .rink_prop_key {
-  font-size: 13px;
-  font-weight: 500;
-  opacity: 0.7;
+  font-family: "IosevkaTerm NFP", "IosevkaTerm Nerd Font", monospace;
+  font-size: 12px;
+  font-weight: bold;
+  text-transform: uppercase;
 }
 
 rinkResult .rink_prop_val {
   font-size: 14px;
+  font-weight: 600;
 }
 
 rinkResult .rink_dimension {
-  font-size: 13px;
-  font-style: italic;
-  opacity: 0.7;
-  padding: 6px 12px;
+  font-family: "IosevkaTerm NFP", "IosevkaTerm Nerd Font", monospace;
+  font-size: 12px;
+  padding: 4px 12px;
 }
 
-/* ---------- macro chips (brand colors kept for recognizability) ---------- */
+/* ---------- macro blocks (brand colors kept) ---------- */
 
 macroHint {
-  margin: 6px 0;
-  padding: 0 14px;
-  border-radius: 14px;
+  margin: 12px 0;
+  padding: 0 10px;
+  border: var(--ink);
+  border-radius: 0;
   font-size: 20px;
-  font-weight: 500;
-  text-transform: capitalize;
+  font-weight: 900;
+  text-transform: uppercase;
   background-color: #fabb05;
   color: #222222;
-  animation: pop 0.4s var(--ease);
 }
 
 macroHint.sh     { background-color: #181818; color: #ffffff; }
@@ -289,66 +256,78 @@ macroHint.ddg    { background-color: #de5833; color: #ffffff; }
 macroHint.ytb    { background-color: #ff0033; color: #ffffff; }
 macroHint.twitch { background-color: #a970ff; color: #ffffff; }
 
-/* ---------- plugin commands (M3 filter chips) ---------- */
+/* ---------- plugin commands ---------- */
 
 commandsBox {
-  margin: 8px 12px;
+  margin: 14px 14px 6px;
 }
 
 commandPill {
   background: transparent;
-  border: 1px solid var(--outline-variant);
-  border-radius: 8px;
-  padding: 4px 14px;
-  font-size: 14px;
-  font-weight: 500;
-  transition: border-radius 0.4s var(--spring),
-              background 0.2s var(--ease),
-              border-color 0.2s var(--ease);
+  border: var(--ink);
+  border-radius: 0;
+  padding: 2px 10px;
+  font-family: "IosevkaTerm NFP", "IosevkaTerm Nerd Font", monospace;
+  font-size: 13px;
+  font-weight: bold;
 }
 
+/* hover = full inversion */
 commandPill:hover {
-  background: alpha(var(--on-surface), 0.08);
-  border-radius: 12px;
+  background: var(--on-surface);
 }
 
-/* 18px ≈ half the chip height, so the morph animates */
+commandPill:hover,
+commandPill:hover * {
+  color: var(--surface);
+}
+
 commandPill.active {
-  background: var(--secondary-container);
-  border-color: var(--secondary-container);
-  border-radius: 18px;
+  background: var(--primary);
 }
 
 commandPill.active,
 commandPill.active * {
-  color: var(--on-secondary-container);
+  color: var(--on-primary);
 }
 
 commandDescription {
-  font-size: 13px;
+  font-family: "IosevkaTerm NFP", "IosevkaTerm Nerd Font", monospace;
+  font-size: 12px;
   color: var(--on-surface-variant);
-  padding-left: 4px;
+  padding-left: 2px;
 }
 
 /* ---------- plugin widgets ---------- */
 
 imageGrid .subtitle {
-  font-size: 14px;
-  color: var(--on-surface-variant);
-  padding: 10px 16px;
+  font-family: "IosevkaTerm NFP", "IosevkaTerm Nerd Font", monospace;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  padding: 10px 14px;
 }
 
 infoBox .info_title {
-  font-size: 2.4rem;
-  color: var(--primary);
+  font-size: 2.6rem;
+  font-weight: 900;
+  letter-spacing: -1px;
 }
 
 infoBox .info_body,
 consoleBox .console_view {
   background: var(--surface-container-highest);
-  border-radius: 20px;
-  padding: 1em;
-  font-family: "RobotoMono Nerd Font", "IosevkaTerm NFP", monospace;
+  border: var(--ink);
+  border-radius: 0;
+  padding: 0.9em;
+  font-family: "IosevkaTerm NFP", "IosevkaTerm Nerd Font", monospace;
   font-size: 13px;
-  animation: enter 0.3s var(--ease);
+}
+
+/* ---------- scrollbar ---------- */
+
+scrollbar slider {
+  border-radius: 0;
+  min-width: 6px;
+  background: var(--on-surface);
 }

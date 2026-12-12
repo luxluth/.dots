@@ -15,6 +15,8 @@ hl.window_rule({
 
 	pin = true,
 	dim_around = true,
+	-- rounding = 30,
+	rounding = 0,
 	border_size = 1,
 	animation = "slide-in",
 })

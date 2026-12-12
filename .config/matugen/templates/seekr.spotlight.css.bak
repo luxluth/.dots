@@ -1,0 +1,297 @@
+/* ============================================================
+   SEEKR — "Spotlight" edition
+   Translucent rounded panel, big light search field, flat result
+   rows with a solid accent selection bar, small section headers.
+   Colors from matugen.
+   Previous themes:
+     seekr.css.bak              (original)
+     seekr.quiet-spark.css.bak  (shadows / depth)
+   ============================================================ */
+
+:root {
+  --theme-fg-color: {{ colors.on_surface.default.hex }};
+  --theme-bg-color: {{ colors.surface.default.hex }};
+  --accent-color: {{ colors.primary.default.hex }};
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* ---------- base ---------- */
+
+* {
+  font-family: "Inter", "SF Pro Display", "Cantarell", sans-serif;
+  color: var(--theme-fg-color, {{ colors.on_surface.default.hex }});
+}
+
+/* translucent panel; add a compositor blur rule for the frosted look */
+window {
+  background: alpha({{ colors.surface_container.default.hex }}, 0.90);
+  color: var(--theme-fg-color, {{ colors.on_surface.default.hex }});
+  padding: 6px;
+  border-radius: 22px;
+  border: 1px solid alpha({{ colors.on_surface.default.hex }}, 0.10);
+  box-shadow: inset 0 1px 0 alpha(white, 0.08);
+}
+
+/* ---------- search field ---------- */
+
+inputBox,
+completionBox {
+  padding: 4px 12px;
+  transition: all 0.2s ease-out;
+}
+
+input,
+completionLabel {
+  caret-color: {{ colors.primary.default.hex }};
+  font-size: 26px;
+  font-weight: 300;
+}
+
+completionLabel {
+  opacity: 0.35;
+}
+
+input placeholder {
+  opacity: 0.45;
+}
+
+/* hairline separator between search field and results */
+input.has_input {
+  border-bottom: 1px solid alpha({{ colors.on_surface.default.hex }}, 0.10);
+}
+
+resultBox {
+  padding: 4px 2px;
+}
+
+/* ---------- section headers ---------- */
+
+title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  opacity: 0.55;
+  padding: 10px 14px 4px 14px;
+}
+
+tip {
+  font-size: 12px;
+  opacity: 0.5;
+  padding: 10px 14px;
+}
+
+/* ---------- result rows ---------- */
+
+entry,
+file {
+  margin: 1px 6px;
+  padding: 5px 8px;
+  background: transparent;
+  border-radius: 9px;
+  transition: background 0.08s ease-out;
+  animation: fade-in 0.12s ease-out;
+}
+
+entry:hover,
+file:hover {
+  background: alpha({{ colors.on_surface.default.hex }}, 0.06);
+}
+
+/* keyboard selection: solid accent bar, inverted text */
+entry.focused,
+file.focused {
+  background: {{ colors.primary.default.hex }};
+}
+
+entry.focused *,
+file.focused * {
+  color: {{ colors.on_primary.default.hex }};
+}
+
+entry.focused entryDescription,
+file.focused fileDetails {
+  opacity: 0.8;
+}
+
+entryIcon,
+fileIcon {
+  min-width: 36px;
+  min-height: 36px;
+}
+
+entryName,
+fileName {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+entryDescription,
+fileDetails {
+  font-size: 12px;
+  opacity: 0.55;
+}
+
+/* ---------- calculator / units (top-hit style) ---------- */
+
+mathResult,
+rinkResult {
+  background: alpha({{ colors.on_surface.default.hex }}, 0.05);
+  border-radius: 12px;
+  padding: 8px;
+  margin: 4px 6px;
+  animation: fade-in 0.12s ease-out;
+}
+
+mathResult .head,
+rinkResult .head {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  opacity: 0.55;
+}
+
+mathResult .answer_box,
+rinkResult .answer_box {
+  padding: 8px 10px;
+}
+
+mathResult .answer_box .answer {
+  font-size: 42px;
+  font-weight: 300;
+}
+
+rinkResult .rink_exact {
+  background: alpha({{ colors.primary.default.hex }}, 0.15);
+  color: {{ colors.primary.default.hex }};
+  border-radius: 6px;
+  padding: 2px 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+rinkResult .rink_value {
+  font-size: 30px;
+  font-weight: 300;
+}
+
+rinkResult .rink_prop_key {
+  opacity: 0.55;
+  font-weight: 600;
+  font-size: 12px;
+}
+
+rinkResult .rink_prop_val {
+  font-size: 13px;
+}
+
+rinkResult .rink_dimension {
+  opacity: 0.55;
+  font-size: 12px;
+  padding: 6px 10px;
+}
+
+/* ---------- macros (search-scope tokens) ---------- */
+
+inputBox.macro_mode {
+  padding-left: 6px;
+}
+
+macroHint {
+  margin: 6px 0;
+  border-radius: 7px;
+  font-weight: 600;
+  font-size: 18px;
+  text-transform: capitalize;
+  padding: 0 10px;
+  background-color: #fabb05;
+  color: #222222;
+  animation: fade-in 0.12s ease-out;
+}
+
+macroHint.sh {
+  background-color: #181818;
+  color: #ffffff;
+}
+
+macroHint.google {
+  background-color: #1e90ff;
+  color: #ffffff;
+}
+
+macroHint.ddg {
+  background-color: #de5833;
+  color: #ffffff;
+}
+
+macroHint.ytb {
+  background-color: #ff0033;
+  color: #ffffff;
+}
+
+macroHint.twitch {
+  background-color: #a970ff;
+  color: #ffffff;
+}
+
+/* ---------- plugin boxes ---------- */
+
+imageGrid .subtitle {
+  font-size: 12px;
+  opacity: 0.55;
+  padding: 10px 14px;
+}
+
+infoBox .info_title {
+  font-size: 2.2rem;
+  font-weight: 300;
+}
+
+infoBox .info_body,
+consoleBox .console_view {
+  background: alpha({{ colors.on_surface.default.hex }}, 0.05);
+  border: 1px solid alpha({{ colors.on_surface.default.hex }}, 0.08);
+  border-radius: 10px;
+  padding: 0.9em;
+  font-family: "IosevkaTerm NFP", "Fantasque Sans Mono", monospace;
+  font-size: 13px;
+}
+
+/* ---------- commands ---------- */
+
+commandsBox {
+  margin: 8px 12px;
+}
+
+commandPill {
+  background: alpha({{ colors.on_surface.default.hex }}, 0.07);
+  border-radius: 7px;
+  padding: 3px 10px;
+  font-size: 13px;
+  font-weight: 500;
+  transition: background 0.08s ease-out;
+}
+
+commandPill:hover {
+  background: alpha({{ colors.on_surface.default.hex }}, 0.12);
+}
+
+commandPill.active {
+  background: {{ colors.primary.default.hex }};
+}
+
+commandPill.active,
+commandPill.active * {
+  color: {{ colors.on_primary.default.hex }};
+}
+
+commandDescription {
+  opacity: 0.55;
+  font-size: 12px;
+  padding-left: 4px;
+}
