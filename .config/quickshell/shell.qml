@@ -2,6 +2,7 @@
 //@ pragma IconTheme WhiteSur
 
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
 import "Core"
@@ -11,6 +12,39 @@ ShellRoot {
     id: root
 
     property alias rootColors: colors
+
+    function barForScreen(screen) {
+        const list = bars.instances;
+        return list.find(b => b.screen === screen) ?? (list.length > 0 ? list[0] : null);
+    }
+
+    function toggleControlCenter(bar) {
+        if (!bar)
+            return;
+        if (dashboardWindow.visible && dashboardWindow.screen === bar.screen) {
+            dashboard.close();
+            return;
+        }
+        dashboardWindow.screen = bar.screen;
+        const pos = bar.ccBtn.mapToGlobal(0, 0);
+        dashboardWindow.popupX = pos.x - dashboard.width + bar.ccBtn.width - 2;
+        dashboardWindow.popupY = pos.y + bar.ccBtn.height + 10;
+        dashboardWindow.visible = true;
+        dashboard.open();
+    }
+
+    // Show popups on the screen the user is looking at: the open control center's, else the focused monitor.
+    function popupScreen() {
+        return dashboardWindow.visible ? dashboardWindow.screen : ctx.focusedScreen;
+    }
+
+    IpcHandler {
+        target: "cc"
+
+        function toggle(): void {
+            root.toggleControlCenter(root.barForScreen(ctx.focusedScreen));
+        }
+    }
 
     Context {
         id: ctx
@@ -75,18 +109,7 @@ ShellRoot {
             Connections {
                 target: barInstance.ccBtn
                 function onClicked() {
-                    if (dashboardWindow.visible && dashboardWindow.screen === barInstance.screen) {
-                        dashboard.close();
-                    } else {
-                        dashboardWindow.screen = barInstance.screen;
-                        const pos = barInstance.ccBtn.mapToGlobal(0, 0);
-
-                        dashboardWindow.popupX = pos.x - dashboard.width + barInstance.ccBtn.width - 2;
-                        dashboardWindow.popupY = pos.y + barInstance.ccBtn.height + 10;
-
-                        dashboardWindow.visible = true;
-                        dashboard.open();
-                    }
+                    root.toggleControlCenter(barInstance);
                 }
             }
         }
@@ -94,7 +117,7 @@ ShellRoot {
 
     PanelWindow {
         id: popupWindow
-        screen: bars.instances.length > 0 ? bars.instances[0].screen : null
+        screen: ctx.focusedScreen
         anchors {
             top: true
             bottom: true
@@ -151,7 +174,11 @@ ShellRoot {
         function onOsd(icon, title, subtitle) {
             globalOsd.show(icon, title, subtitle);
         }
+        function onOsdLevel(kind, icon, value, label) {
+            globalOsd.showLevel(kind, icon, value, label);
+        }
         function onPopup(message, actions, defaultAction) {
+            popupWindow.screen = root.popupScreen();
             dashboard.close();
             popupContent.text = message;
             popupContent.actions = actions || [];
@@ -161,6 +188,7 @@ ShellRoot {
             popupContent.open();
         }
         function onPasswordPrompt(title, callback) {
+            popupWindow.screen = root.popupScreen();
             dashboard.close();
             popupContent.text = title;
             popupContent.isPasswordPrompt = true;

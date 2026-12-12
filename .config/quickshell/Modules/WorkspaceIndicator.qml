@@ -129,13 +129,13 @@ Item {
             id: window
 
             screen: {
-                const mon = root.currentWorkspace?.monitor;
+                const mon = root.currentWorkspace?.monitor?.name;
                 if (mon) {
                     const found = Quickshell.screens.find(s => s.name === mon);
                     if (found)
                         return found;
                 }
-                return root.context.window ? root.context.window.screen : Quickshell.screens[0];
+                return root.context.focusedScreen;
             }
 
             anchors {
@@ -253,7 +253,7 @@ Item {
                                 required property var modelData
                                 property var ws: modelData
                                 property bool isActive: ws.id === root.currentWorkspaceId
-                                property bool hasWindows: (ws.windows ?? 0) > 0
+                                property bool hasWindows: root.context.compositor.windowCount(ws) > 0
 
                                 implicitHeight: 36
                                 implicitWidth: Math.max(36, idText.contentWidth + 12)

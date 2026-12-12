@@ -515,7 +515,7 @@ PanelWindow {
                         rootWindow: root
                         targetItem: volItem
                         watcher: volumeArea
-                        text: `${(root.context.pw.volume * 100).toFixed(0)}% ${root.context.pw.sink.description || root.context.pw.sink.nickname}`
+                        text: `${(root.context.pw.volume * 100).toFixed(0)}% ${root.context.pw.sink?.description || root.context.pw.sink?.nickname || "No output device"}`
                     }
                 }
 
@@ -573,14 +573,6 @@ PanelWindow {
                     Behavior on scale {
                         NumberAnimation {
                             duration: 100
-                        }
-                    }
-
-                    IpcHandler {
-                        target: "cc"
-
-                        function toggle(): void {
-                            batItem.clicked();
                         }
                     }
 

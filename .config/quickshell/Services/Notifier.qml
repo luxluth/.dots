@@ -25,6 +25,16 @@ Item {
         return Math.floor(diff / 86400) + "d ago";
     }
 
+    // Per the freedesktop spec, the action with identifier "default" is what clicking
+    // the notification body does; it should never be rendered as a button.
+    function defaultAction(n) {
+        return n?.actions.find(a => a.identifier === "default") ?? null;
+    }
+
+    function buttonActions(n) {
+        return n?.actions.filter(a => a.identifier !== "default") ?? [];
+    }
+
     function dismissAll() {
         for (let i = groupsModel.count - 1; i >= 0; i--) {
             const group = groupsModel.get(i);

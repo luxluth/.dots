@@ -202,8 +202,9 @@ Rectangle {
                             cursorShape: Qt.PointingHandCursor
                             hoverEnabled: true
                             onClicked: () => {
-                                if (notification.actions.length === 1) {
-                                    notification.actions[0].invoke();
+                                const action = root.context.notifier.defaultAction(notification);
+                                if (action) {
+                                    action.invoke();
                                     root.closed();
                                 }
                             }
@@ -288,11 +289,11 @@ Rectangle {
 
                             RowLayout {
                                 Layout.fillWidth: true
-                                visible: notification.actions.length > 1
+                                visible: root.context.notifier.buttonActions(notification).length > 0
                                 spacing: 10
 
                                 Repeater {
-                                    model: notification.actions
+                                    model: root.context.notifier.buttonActions(notification)
                                     delegate: Rectangle {
                                         required property var modelData
                                         Layout.fillWidth: true

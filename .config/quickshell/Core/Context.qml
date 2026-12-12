@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 import QtQuick
 import Quickshell.Services.Notifications
 import "../Services/"
@@ -11,6 +12,13 @@ Item {
     id: root
 
     property QtObject window: null
+
+    // Screen of the focused Hyprland monitor; falls back to the primary bar's screen.
+    readonly property ShellScreen focusedScreen: {
+        const name = Hyprland.focusedMonitor?.name;
+        const found = name ? Quickshell.screens.find(s => s.name === name) : null;
+        return found ?? (window?.screen ?? (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null));
+    }
     property Colors colors: null
     property string theme: "prefer-dark"
     property string time: Qt.formatTime(clock.date, "hh:mm AP")
@@ -34,6 +42,7 @@ Item {
     signal popup(string message, var actions, string defaultAction)
     signal passwordPrompt(string title, var callback)
     signal osd(string icon, string title, string subtitle)
+    signal osdLevel(string kind, string icon, real value, string label)
     signal notificationReceived(Notification notification)
 
     property bool dnd: false

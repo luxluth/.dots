@@ -44,7 +44,7 @@ Item {
             id: window
             property Notification notification: root.activeNotification
 
-            screen: root.context.window ? root.context.window.screen : Quickshell.screens[0]
+            screen: root.context.focusedScreen
 
             anchors {
                 top: true
@@ -65,13 +65,13 @@ Item {
                 implicitHeight: content.implicitHeight + 20
 
                 property bool closing: false
-                property bool expanded: notification.actions.length >= 2
+                property bool expanded: root.context.notifier.buttonActions(notification).length > 0
 
                 Connections {
                     target: window
                     function onNotificationChanged() {
                         container.closing = false;
-                        container.expanded = window.notification.actions.length >= 2;
+                        container.expanded = root.context.notifier.buttonActions(window.notification).length > 0;
                         autoCloseTimer.restart();
                         if (exitAnim.running) {
                             exitAnim.stop();
@@ -161,8 +161,10 @@ Item {
                     anchors.fill: parent
                     hoverEnabled: true
                     onClicked: () => {
-                        if (notification.actions.length == 1) {
-                            notification.actions[0].invoke();
+                        const action = root.context.notifier.defaultAction(notification);
+                        if (action) {
+                            action.invoke();
+                            container.close();
                         }
                     }
                 }
@@ -294,12 +296,12 @@ Item {
                         }
 
                         RowLayout {
-                            visible: container.expanded && notification.actions.length > 1
+                            visible: container.expanded && root.context.notifier.buttonActions(notification).length > 0
                             Layout.fillWidth: true
                             spacing: 10
 
                             Repeater {
-                                model: notification.actions
+                                model: root.context.notifier.buttonActions(notification)
                                 delegate: Rectangle {
                                     required property var modelData
                                     Layout.fillWidth: true

@@ -1,24 +1,33 @@
 import Quickshell.Hyprland
-import Quickshell.Io
 import QtQuick
 
+// Thin layer over Quickshell's native Hyprland IPC objects (no hyprctl polling).
 Item {
     id: compositor
 
-    property list<string> focused: ["", ""] // class, windowttle
-    property var focusedWorkspace: ({})
-    property var workspaces: []
-    property var workspaceIds: []
-    property var workspaceById: ({})
+    readonly property HyprlandToplevel activeToplevel: Hyprland.activeToplevel
+    // [class, title] of the focused window
+    readonly property list<string> focused: [activeToplevel?.wayland?.appId ?? activeToplevel?.lastIpcObject?.class ?? "", activeToplevel?.title ?? ""]
 
-    property bool firstRun: true
-    property bool hasWindows: (focusedWorkspace?.windows ?? 0) > 0
+    readonly property HyprlandWorkspace focusedWorkspace: Hyprland.focusedWorkspace
+    // HyprlandWorkspace objects sorted by id (special workspaces have negative ids)
+    readonly property var workspaces: [...Hyprland.workspaces.values].sort((a, b) => a.id - b.id)
+    readonly property var workspaceIds: workspaces.map(ws => ws.id)
+
+    readonly property bool hasWindows: windowCount(focusedWorkspace) > 0
+
+    function windowCount(ws) {
+        return ws?.toplevels?.values.length ?? 0;
+    }
 
     function gotoWorkspace(wid) {
         Hyprland.dispatch(`hl.dsp.focus({ workspace = ${wid} })`);
     }
 
     function gotoWorkspaceStep(dt) {
+        if (!focusedWorkspace || workspaces.length === 0)
+            return;
+
         let target = focusedWorkspace.id + dt;
 
         if (target < 1)
@@ -32,68 +41,8 @@ Item {
         gotoWorkspace(target);
     }
 
-    Connections {
-        target: Hyprland
-        function onRawEvent(event) {
-            if (compositor.firstRun) {
-                getWorkspaces.running = true;
-                focusedWorkspaceProc.running = true;
-                setFocused.running = true;
-                compositor.firstRun = false;
-            }
-            if (event.name == "activewindow") {
-                compositor.focused = event.parse(2);
-            } else if (event.name.startsWith("workspace") || event.name == "openwindow" || event.name == "closewindow" || event.name == "movewindow") {
-                getWorkspaces.running = true;
-                focusedWorkspaceProc.running = true;
-            }
-        }
-    }
-
-    Process {
-        id: getWorkspaces
-        command: ["hyprctl", "workspaces", "-j"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    let rawWorkspaces = JSON.parse(this.text);
-                    rawWorkspaces.sort((a, b) => a.id - b.id);
-
-                    compositor.workspaces = rawWorkspaces;
-
-                    let map = {};
-                    for (let ws of compositor.workspaces)
-                        map[ws.id] = ws;
-                    compositor.workspaceById = map;
-                    compositor.workspaceIds = compositor.workspaces.map(ws => ws.id);
-                } catch (e) {
-                    console.error("Failed to parse workspaces:", e);
-                }
-            }
-        }
-    }
-
-    Process {
-        id: focusedWorkspaceProc
-        command: ["hyprctl", "activeworkspace", "-j"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                compositor.focusedWorkspace = JSON.parse(this.text);
-            }
-        }
-    }
-
-    Process {
-        id: setFocused
-        command: ["hyprctl", "activewindow", "-j"]
-
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const data = JSON.parse(this.text);
-                if (data.class) {
-                    compositor.focused = [data.class, data.title];
-                }
-            }
-        }
+    Component.onCompleted: {
+        Hyprland.refreshWorkspaces();
+        Hyprland.refreshToplevels();
     }
 }
