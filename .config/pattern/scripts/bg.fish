@@ -9,7 +9,7 @@ if string match -q default $current_scheme; or string match -q prefer-light $cur
     dconf write /org/gnome/desktop/background/picture-uri "'file://$image'"
 else
     # dark mode
-    set image "$HOME/Pictures/walls/wallhaven-x8e2lv.png"
+    set image "$HOME/Pictures/walls/wallhaven-o58xql.jpg"
     matugen image $image --source-color-index 0 -m dark
     dconf write /org/gnome/desktop/background/picture-uri-dark "'file://$image'"
 end

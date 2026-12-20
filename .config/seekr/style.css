@@ -10,14 +10,14 @@
 /* ---------- palette (M3 color roles) ---------- */
 
 :root {
-  --primary: #3f6836;
-  --on-primary: #ffffff;
-  --tertiary: #386569;
-  --on-tertiary: #ffffff;
-  --surface: #f8fbf1;
-  --on-surface: #191d17;
-  --on-surface-variant: #43483f;
-  --surface-container-highest: #e1e4da;
+  --primary: #ebc06c;
+  --on-primary: #412d00;
+  --tertiary: #b2cfa8;
+  --on-tertiary: #1e361a;
+  --surface: #17130b;
+  --on-surface: #ebe1d4;
+  --on-surface-variant: #d1c5b4;
+  --surface-container-highest: #3a342b;
 
   --ink: 2px solid var(--on-surface);
 }
