@@ -1,7 +1,7 @@
 local VARS = require("confs.variables")
 
 hl.bind("SUPER + T", hl.dsp.exec_cmd(VARS.terminal))
-hl.bind("SUPER + L", hl.dsp.exec_cmd("hyprlock"))
+hl.bind("SUPER + L", hl.dsp.exec_cmd("~/.config/hypr/scripts/lock.sh"))
 hl.bind("SUPER + Q", hl.dsp.window.close())
 hl.bind("SUPER + F", hl.dsp.window.fullscreen({ action = "toggle" }))
 hl.bind("SUPER + C", hl.dsp.exec_cmd("qs ipc call cc toggle"))

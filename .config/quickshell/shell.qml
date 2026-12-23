@@ -38,6 +38,15 @@ ShellRoot {
         return dashboardWindow.visible ? dashboardWindow.screen : ctx.focusedScreen;
     }
 
+    // Read by the lock screen, which runs as a separate process
+    IpcHandler {
+        target: "notifications"
+
+        function count(): int {
+            return ctx.nsTracked.count;
+        }
+    }
+
     IpcHandler {
         target: "cc"
 

@@ -102,7 +102,7 @@ QtObject {
             icon: Icons.lock,
             action: (item, proc) => {
                 // Detached so the lock screen outlives this button and shell reloads
-                Quickshell.execDetached(["hyprlock"]);
+                Quickshell.execDetached([Quickshell.env("HOME") + "/.config/hypr/scripts/lock.sh"]);
             }
         },
         {

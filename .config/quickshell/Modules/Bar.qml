@@ -169,8 +169,9 @@ PanelWindow {
                         anchors.centerIn: parent
                         color: showFull ? root.colors.fg : root.colors.clockZen
 
-                        // style: showFull ? Text.Raised : Text.Outline
-                        // styleColor: showFull ? "#00000000" : root.colors.bg
+                        // Dark in both themes, because the text on the wallpaper is always white
+                        style: showFull ? Text.Normal : Text.Outline
+                        styleColor: "#99000000"
 
                         font {
                             family: root.colors.fontFamily

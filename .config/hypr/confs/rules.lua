@@ -80,7 +80,6 @@ hl.layer_rule({
 	name = "qs-cc",
 	match = { namespace = "qs-cc" },
 	animation = "snapExtreme",
-	above_lock = 2,
 })
 
 hl.layer_rule({
@@ -89,6 +88,13 @@ hl.layer_rule({
 	animation = "snapextreme",
 
 	dim_around = true,
+})
+
+-- The lock screen fades by itself
+hl.layer_rule({
+	name = "qs-lock-veil",
+	match = { namespace = "qs-lock-veil" },
+	no_anim = true,
 })
 
 hl.layer_rule({
