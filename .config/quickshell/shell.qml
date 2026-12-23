@@ -46,8 +46,16 @@ ShellRoot {
         }
     }
 
+    // Values kept across config reloads. This only works at the top level of the shell.
+    PersistentProperties {
+        id: savedState
+        reloadableId: "persisted"
+        property string notificationTimes: "{}"
+    }
+
     Context {
         id: ctx
+        persisted: savedState
         window: bars.instances.length > 0 ? bars.instances[0] : null
         colors: colors
     }

@@ -1,49 +1,73 @@
 import QtQuick
 import QtQuick.Layouts
-import Quickshell.Widgets
 
+// Material 3 slider: thick track split around a slim handle, with a stop dot at the end.
 Item {
     id: root
 
-    property real value: .0
-    readonly property alias pressed: sliderEvent.pressed
+    required property var colors
+
+    // Only ever read here, so the caller's binding survives dragging
+    property real value: 0
+    property real dragValue: 0
+    readonly property alias pressed: pointer.pressed
+    readonly property real displayValue: Math.max(0, Math.min(1, pressed ? dragValue : value))
 
     signal changeRequested(real newValue)
+
+    readonly property int handleSpace: 4
+    readonly property int gap: 5
+    readonly property real handleX: (width - handleSpace) * displayValue
 
     Layout.fillWidth: true
     implicitHeight: 34
 
-    ClippingRectangle {
-        id: track
-        anchors.fill: parent
-        radius: colors.radiusCompact
-        color: colors.contrast
-        border.width: 2
-        border.color: colors.border
-        antialiasing: true
+    // Up to the handle
+    Rectangle {
+        width: Math.max(0, root.handleX - root.gap)
+        height: parent.height
+        visible: width > 0
+        color: root.colors.accent
+        topLeftRadius: Math.min(root.colors.radiusBase, width / 2)
+        bottomLeftRadius: topLeftRadius
+        topRightRadius: Math.min(root.colors.radiusExtraSmall, width / 2)
+        bottomRightRadius: topRightRadius
+    }
+
+    // Past the handle
+    Rectangle {
+        x: root.handleX + root.handleSpace + root.gap
+        width: Math.max(0, root.width - x)
+        height: parent.height
+        visible: width > 0
+        color: root.colors.md3.secondary_container
+        topLeftRadius: Math.min(root.colors.radiusExtraSmall, width / 2)
+        bottomLeftRadius: topLeftRadius
+        topRightRadius: Math.min(root.colors.radiusBase, width / 2)
+        bottomRightRadius: topRightRadius
 
         Rectangle {
-            id: ranged
-            anchors.left: parent.left
-            anchors.top: parent.top
-            height: parent.height
-            width: parent.width * root.value
-            color: colors.fg
+            visible: parent.width > 20
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.right: parent.right
+            anchors.rightMargin: 8
+            width: 4
+            height: 4
+            radius: 2
+            color: root.colors.accent
         }
     }
 
+    // Handle: gets slimmer while held
     Rectangle {
-        id: rangeAnchor
-        x: (track.width * root.value) - (width / 2)
+        x: root.handleX + (root.handleSpace - width) / 2
         anchors.verticalCenter: parent.verticalCenter
-        height: parent.height + 8
-        width: 8
-        radius: colors.radiusSmall
-        color: colors.fg
-        scale: sliderEvent.containsPress ? 0.92 : 1.0
-        border.color: colors.border
+        width: root.pressed ? 2 : root.handleSpace
+        height: parent.height + 10
+        radius: width / 2
+        color: root.colors.accent
 
-        Behavior on scale {
+        Behavior on width {
             NumberAnimation {
                 duration: 100
             }
@@ -51,18 +75,19 @@ Item {
     }
 
     MouseArea {
-        id: sliderEvent
+        id: pointer
         anchors.fill: parent
-        hoverEnabled: true
-        onPressed: mouse => updateValue(mouse.x)
-        onPositionChanged: mouse => updateValue(mouse.x)
+        cursorShape: Qt.PointingHandCursor
 
-        function updateValue(mouseX) {
-            if (sliderEvent.pressed) {
-                const newValue = Math.max(0, Math.min(1, mouseX / width));
-                root.value = newValue;
-                root.changeRequested(newValue);
-            }
+        function updateDrag(mouseX) {
+            root.dragValue = Math.max(0, Math.min(1, (mouseX - root.handleSpace / 2) / (width - root.handleSpace)));
+            root.changeRequested(root.dragValue);
+        }
+
+        onPressed: mouse => updateDrag(mouse.x)
+        onPositionChanged: mouse => {
+            if (pressed)
+                updateDrag(mouse.x);
         }
     }
 }

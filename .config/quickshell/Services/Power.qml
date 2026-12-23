@@ -9,10 +9,11 @@ Item {
         const found = list.find(d => d.type === UPowerDeviceType.Battery);
         return found || (list.length > 0 ? list[0] : null);
     }
-    property var batteryCharging: battery.state == UPowerDeviceState.Charging
-    property var batteryPercentage: `${(battery.percentage * 100).toFixed(batteryCharging ? 1 : 0)}${getIcon()}`
-    property var batteryLow: battery.percentage <= 0.2
-    property var batteryAlternateText: getAlternateText()
+    // battery is null until UPower has answered, and on machines without one
+    property bool batteryCharging: battery?.state === UPowerDeviceState.Charging
+    property string batteryPercentage: battery ? `${(battery.percentage * 100).toFixed(batteryCharging ? 1 : 0)}${getIcon()}` : "..."
+    property bool batteryLow: battery !== null && battery.percentage <= 0.2
+    property string batteryAlternateText: getAlternateText()
     property int profile: Power.PowerProfile.Balanced
 
     enum PowerProfile {
@@ -48,14 +49,14 @@ Item {
 
     function getAlternateText() {
         if (batteryCharging) {
-            const time = secondsToFormat(battery.timeToFull);
-            if (isNaN(time.seconds))
+            if (!battery?.timeToFull)
                 return '...';
+            const time = secondsToFormat(battery.timeToFull);
             return `Full in ${time.hours}h${time.minutes}m`;
         } else {
-            const time = secondsToFormat(battery.timeToEmpty);
-            if (isNaN(time.seconds))
+            if (!battery?.timeToEmpty)
                 return '...';
+            const time = secondsToFormat(battery.timeToEmpty);
             return `Empty in ${time.hours}h${time.minutes}m`;
         }
     }

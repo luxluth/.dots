@@ -21,6 +21,9 @@ QtObject {
     readonly property string eye: Qt.resolvedUrl("./eye.svg")
     readonly property string eyeOff: Qt.resolvedUrl("./eye-off.svg")
 
+    readonly property string shield: Qt.resolvedUrl("./shield.svg")
+    readonly property string shieldCheck: Qt.resolvedUrl("./shield-check.svg")
+
     readonly property string ethernetPort: Qt.resolvedUrl("./ethernet-port.svg")
 
     readonly property string volumeMute: Qt.resolvedUrl("./volume-x.svg")

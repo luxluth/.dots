@@ -5,7 +5,18 @@ import QtQuick
 Item {
     id: compositor
 
-    readonly property HyprlandToplevel activeToplevel: Hyprland.activeToplevel
+    // Hyprland.activeToplevel keeps the last focused window when switching to an empty
+    // workspace, so only accept it if it is really on screen.
+    readonly property HyprlandToplevel activeToplevel: {
+        const top = Hyprland.activeToplevel;
+        const wsId = top?.workspace?.id;
+        if (wsId === undefined)
+            return null;
+        if (wsId === focusedWorkspace?.id)
+            return top;
+        // Special workspaces (negative ids) overlay the focused one
+        return wsId < 0 && top.wayland?.activated ? top : null;
+    }
     // [class, title] of the focused window
     readonly property list<string> focused: [activeToplevel?.wayland?.appId ?? activeToplevel?.lastIpcObject?.class ?? "", activeToplevel?.title ?? ""]
 

@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Qt5Compat.GraphicalEffects
 import Quickshell
+import Quickshell.Io
 
 import "../Assets/"
 import "../Components/"
@@ -121,8 +122,15 @@ Rectangle {
         spacing: 8
 
         GridLayout {
+            id: tiles
             Layout.fillWidth: true
             Layout.fillHeight: true
+
+            // Four quick settings tiles on top, media and sliders below; notifications get the rest
+            readonly property int tilesHeight: 286
+            readonly property int mediaHeight: 241
+            Layout.minimumHeight: tilesHeight + rowSpacing + mediaHeight
+            Layout.maximumHeight: Layout.minimumHeight
 
             columns: 2
             columnSpacing: 8
@@ -137,7 +145,9 @@ Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.preferredWidth: root.width * 0.45
-                Layout.preferredHeight: root.height * 0.6
+                Layout.preferredHeight: tiles.tilesHeight
+                Layout.minimumHeight: tiles.tilesHeight
+                Layout.maximumHeight: tiles.tilesHeight
 
                 radius: root.colors.radiusMedium
                 border.color: root.colors.border
@@ -161,7 +171,9 @@ Rectangle {
                 Layout.fillHeight: true
 
                 Layout.preferredWidth: root.width * 0.45
-                Layout.preferredHeight: root.height * 0.6
+                Layout.preferredHeight: tiles.mediaHeight
+                Layout.minimumHeight: tiles.mediaHeight
+                Layout.maximumHeight: tiles.mediaHeight
                 color: "transparent"
 
                 FlexboxLayout {
@@ -211,6 +223,7 @@ Rectangle {
                                 color: Qt.rgba(root.colors.fg.r, root.colors.fg.g, root.colors.fg.b, 0.6)
                                 font {
                                     family: root.colors.fontFamily
+                                    features: root.colors.fixedDigits
                                     pixelSize: 13
                                 }
                                 Layout.fillWidth: true
@@ -226,6 +239,7 @@ Rectangle {
 
                                 SliderControl {
                                     id: volSlider
+                                    colors: root.colors
                                     Layout.fillWidth: true
                                     value: (root.context.pw.sink?.audio?.volume ?? 0)
                                     onChangeRequested: v => {
@@ -268,17 +282,6 @@ Rectangle {
                                     }
                                 }
                             }
-
-                            Connections {
-                                target: root.context.pw.sink ? root.context.pw.sink.audio : null
-                                ignoreUnknownSignals: true
-
-                                function onVolumesChanged() {
-                                    if (root.context.pw.sink?.audio) {
-                                        volSlider.value = root.context.pw.sink.audio.volume;
-                                    }
-                                }
-                            }
                         }
                     }
 
@@ -315,6 +318,7 @@ Rectangle {
                                 color: Qt.rgba(root.colors.fg.r, root.colors.fg.g, root.colors.fg.b, 0.6)
                                 font {
                                     family: root.colors.fontFamily
+                                    features: root.colors.fixedDigits
                                     pixelSize: 13
                                 }
                                 Layout.fillWidth: true
@@ -326,6 +330,7 @@ Rectangle {
 
                             SliderControl {
                                 id: brightnessSlider
+                                colors: root.colors
                                 Layout.fillWidth: true
                                 value: root.context.brightness.brightness
                                 onChangeRequested: v => root.context.brightness.setBrightness(v)
@@ -343,7 +348,9 @@ Rectangle {
                 Layout.fillHeight: true
 
                 Layout.preferredWidth: root.width * 0.45
-                Layout.preferredHeight: root.height * 0.6
+                Layout.preferredHeight: tiles.tilesHeight
+                Layout.minimumHeight: tiles.tilesHeight
+                Layout.maximumHeight: tiles.tilesHeight
 
                 radius: root.colors.radiusMedium
                 color: "transparent"
@@ -391,6 +398,7 @@ Rectangle {
 
                                     font {
                                         family: root.colors.fontFamily
+                                        features: root.colors.fixedDigits
                                         pixelSize: 18
                                         bold: true
                                     }
@@ -471,20 +479,68 @@ Rectangle {
                         Layout.fillHeight: true
                         height: 100
 
-                        GridLayout {
+                        Process {
+                            id: actionProcess
+                        }
+
+                        ColumnLayout {
                             anchors.fill: parent
                             anchors.margins: 8
-                            columns: 3
-                            rowSpacing: 8
-                            columnSpacing: 8
+                            spacing: 8
 
-                            Repeater {
-                                model: root.actions.actions
-                                delegate: ActionButton {
-                                    required property var modelData
-                                    model: modelData
-                                    context: root.context
-                                    colors: root.colors
+                            // Switches
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                Layout.preferredHeight: 1
+                                spacing: 8
+
+                                Repeater {
+                                    model: root.actions.toggles
+                                    delegate: SwitchTile {
+                                        required property var modelData
+                                        Layout.fillWidth: true
+                                        Layout.fillHeight: true
+                                        Layout.preferredWidth: 1
+                                        colors: root.colors
+                                        icon: modelData.icon
+                                        label: modelData.label
+                                        checked: modelData.isActive()
+                                        onClicked: modelData.action(this, actionProcess, checked)
+                                    }
+                                }
+                            }
+
+                            // Session
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                Layout.preferredHeight: 1
+                                radius: root.colors.radiusSmall
+                                color: root.colors.contrast
+                                border.color: root.colors.border
+                                border.width: 1
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    spacing: 0
+
+                                    Repeater {
+                                        model: root.actions.session
+                                        delegate: StripAction {
+                                            required property var modelData
+                                            required property int index
+                                            Layout.fillWidth: true
+                                            Layout.fillHeight: true
+                                            Layout.preferredWidth: 1
+                                            colors: root.colors
+                                            icon: modelData.icon
+                                            label: modelData.label
+                                            danger: modelData.danger ?? false
+                                            divider: index > 0
+                                            onClicked: modelData.action(this, actionProcess, false)
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -500,12 +556,14 @@ Rectangle {
                 Layout.fillHeight: true
                 colors: root.colors
                 context: root.context
+                active: root.statusVisible
             }
         }
 
         Mod.NotificationView {
             colors: root.colors
             context: root.context
+            active: root.statusVisible
             onClosed: root.close()
         }
     }

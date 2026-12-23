@@ -251,6 +251,7 @@ Item {
                                 color: Qt.lighter(root.colors.fg, 2.1)
                                 elide: Text.ElideRight
                                 font.family: root.colors.fontFamily
+                                font.features: root.colors.fixedDigits
                                 font.pixelSize: 13
                             }
                         }

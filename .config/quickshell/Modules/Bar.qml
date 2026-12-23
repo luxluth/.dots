@@ -95,7 +95,8 @@ PanelWindow {
                 spacing: 15
 
                 ColumnLayout {
-                    spacing: 0
+                    // Pulls the two lines together: the font leaves a gap between them
+                    spacing: -4
 
                     // Title
                     Text {
@@ -166,13 +167,14 @@ PanelWindow {
 
                         text: isTime ? root.context.time : root.context.date
                         anchors.centerIn: parent
-                        color: showFull ? root.colors.fg : root.colors.clockZen.lighter(90)
+                        color: showFull ? root.colors.fg : root.colors.clockZen
 
                         // style: showFull ? Text.Raised : Text.Outline
                         // styleColor: showFull ? "#00000000" : root.colors.bg
 
                         font {
                             family: root.colors.fontFamily
+                            features: root.colors.fixedDigits
                             pixelSize: 14
                             bold: true
                         }
@@ -227,6 +229,9 @@ PanelWindow {
                     property var pinnedApps: []
                     property var blacklist: []
                     property bool hidePassive: false
+                    // Symbolic icons drawn as black lines on white shapes: one flat color would
+                    // turn them into a blob, so these keep two tones
+                    property var twoTone: ["shelly"]
                     property var colors: root.colors
 
                     property var visibleItems: {
@@ -276,9 +281,30 @@ PanelWindow {
                                     return src.includes("symbolic") || src.includes("keyboard") || src.includes("fcitx");
                                 }
 
+                                readonly property bool isTwoTone: isSymbolic && trayRoot.twoTone.some(name => trayItemWrapper.modelData.icon.toLowerCase().includes(name))
+                                readonly property color tint: itemMouse.containsMouse ? root.colors.accent : root.colors.fg
+
+                                // Drawn at twice the size and scaled down, or thin lines break up
+                                sourceSize: isTwoTone ? Qt.size(width * 2, height * 2) : undefined
+                                mipmap: isTwoTone
+
                                 layer.enabled: isSymbolic
-                                layer.effect: ColorOverlay {
-                                    color: itemMouse.containsMouse ? root.colors.accent : root.colors.fg
+                                layer.effect: isTwoTone ? twoToneEffect : flatEffect
+
+                                Component {
+                                    id: flatEffect
+                                    ColorOverlay {
+                                        color: trayIcon.tint
+                                    }
+                                }
+
+                                // Black becomes the tint, white becomes the bar's own color
+                                Component {
+                                    id: twoToneEffect
+                                    LevelAdjust {
+                                        minimumOutput: Qt.alpha(trayIcon.tint, 0)
+                                        maximumOutput: Qt.alpha(root.colors.bg, 1)
+                                    }
                                 }
                             }
 
@@ -375,6 +401,35 @@ PanelWindow {
                     }
                 }
 
+                // VPN, only while connected
+                Item {
+                    id: vpnItem
+                    visible: showFull && root.context.vpn.connected
+                    Layout.preferredWidth: 24
+                    Layout.preferredHeight: 24
+
+                    CImage {
+                        anchors.centerIn: parent
+                        width: 14
+                        height: 14
+                        iconSource: Icons.shieldCheck
+                        coloring: root.colors.fg
+                    }
+
+                    MouseArea {
+                        id: vpnMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                    }
+
+                    Tip {
+                        rootWindow: root
+                        targetItem: vpnItem
+                        watcher: vpnMouse
+                        text: root.context.vpn.active.map(c => c.name).join(", ")
+                    }
+                }
+
                 // Network
                 Rectangle {
                     id: netItem
@@ -443,7 +498,7 @@ PanelWindow {
                 // BLT
                 Rectangle {
                     id: bltItem
-                    visible: showFull && root.context.blt.adapter.enabled
+                    visible: showFull && (root.context.blt.adapter?.enabled ?? false)
                     Layout.preferredHeight: 24
                     Layout.preferredWidth: bltRow.implicitWidth + 10
                     color: "transparent"
@@ -459,7 +514,7 @@ PanelWindow {
                         }
 
                         Text {
-                            text: root.context.blt.adapter.adapterId
+                            text: root.context.blt.adapter?.adapterId ?? ""
                             color: root.colors.fg
 
                             font {
@@ -543,7 +598,7 @@ PanelWindow {
                             anchors.left: parent.left
                             anchors.top: parent.top
                             height: parent.height
-                            width: parent.width * root.context.power.battery.percentage
+                            width: parent.width * (root.context.power.battery?.percentage ?? 0)
                             color: root.context.power.batteryLow ? root.colors.red : root.colors.fg
                         }
                     }
@@ -555,7 +610,8 @@ PanelWindow {
                         color: root.colors.bg
 
                         font {
-                            family: "Inter"
+                            family: root.colors.fontFamily
+                            features: root.colors.fixedDigits
                             pixelSize: 13
                             bold: true
                         }

@@ -46,7 +46,9 @@ Item {
     property real radiusExtraLarge: 16
     property real radiusOsd: 20
 
-    property string fontFamily: "Fantasque Sans Mono"
+    property string fontFamily: "Neue Haas Grotesk Text Pro"
+    // Digits of equal width, for text whose numbers change in place
+    readonly property var fixedDigits: ({ "tnum": 1 })
 
     component Md3: JsonObject {
         property string background: "transparent"
@@ -249,7 +251,8 @@ Item {
     property color accentContainer: md3.primary_container
     property color accentOutline: md3.primary
     property color accent: md3.primary
-    property color clockZen: isDarkThemed ? palette.primary90 : palette.primary20
+    // Sits directly on the wallpaper: palette colors are unreadable there, so white + drop shadow
+    readonly property color clockZen: "white"
 
     Behavior on bg {
         ColorAnimation {
@@ -297,11 +300,6 @@ Item {
         }
     }
     Behavior on accent {
-        ColorAnimation {
-            duration: 100
-        }
-    }
-    Behavior on clockZen {
         ColorAnimation {
             duration: 100
         }

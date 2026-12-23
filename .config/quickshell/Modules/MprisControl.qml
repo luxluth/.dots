@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import Quickshell.Widgets
 import Quickshell.Io
 import Quickshell.Services.Mpris
@@ -14,7 +15,7 @@ ClippingRectangle {
     required property Context context
 
     radius: colors.radiusMedium
-    color: colors.contrast
+    color: Qt.tint(colors.contrast, Qt.alpha(accent, 0.12))
     clip: true
 
     property var player: context.media.activePlayer
@@ -45,7 +46,8 @@ ClippingRectangle {
                 running = false;
             }
             destPath = dest;
-            command = ["sh", "-c", "rm -f /tmp/mpris_art_*.png; curl -s -L -o " + dest + " " + url];
+            // url comes from the player: pass it as an argument, never as shell code
+            command = ["sh", "-c", 'rm -f /tmp/mpris_art_*.png; exec curl -g -s -L -o "$1" "$2"', "sh", dest, url];
             running = true;
         }
 
@@ -103,12 +105,47 @@ ClippingRectangle {
         }
     }
 
-    property color extractedBgColor: mprisRoot.colors.bg
-    property color extractedAccentColor: mprisRoot.colors.accent
+    // Whether the panel is on screen; no need to track progress otherwise
+    property bool active: true
 
+    readonly property bool isPlaying: mprisRoot.player?.playbackState === MprisPlaybackState.Playing
     readonly property bool isLive: mprisRoot.player && (mprisRoot.player.length <= 0 || mprisRoot.player.length > 86400 || !isFinite(mprisRoot.player.length))
 
-    // No Player State
+    ColorQuantizer {
+        id: coverColors
+        source: mprisRoot.localArtPath
+        depth: 3
+        rescaleSize: 64
+    }
+
+    // Most vivid color of the cover, moved to a lightness that stays readable on the
+    // current theme. Grey covers fall back to the matugen accent.
+    readonly property color coverAccent: {
+        const fallback = mprisRoot.colors.accent;
+        if (!mprisRoot.localArtPath)
+            return fallback;
+        let best = null;
+        let bestScore = 0.12;
+        for (const c of coverColors.colors) {
+            const score = c.hslSaturation * (1 - Math.abs(c.hslLightness - 0.5) * 2);
+            if (score > bestScore) {
+                best = c;
+                bestScore = score;
+            }
+        }
+        if (!best)
+            return fallback;
+        return Qt.hsla(best.hslHue, Math.min(best.hslSaturation, 0.6), mprisRoot.colors.isDarkThemed ? 0.75 : 0.3, 1);
+    }
+
+    property color accent: coverAccent
+    Behavior on accent {
+        ColorAnimation {
+            duration: 300
+        }
+    }
+
+    // Nothing playing
     ColumnLayout {
         anchors.centerIn: parent
         spacing: 12
@@ -116,14 +153,14 @@ ClippingRectangle {
 
         CImage {
             Layout.alignment: Qt.AlignHCenter
-            iconSource: Icons.play
+            iconSource: Icons.audioLines
             width: 32
             height: 32
             coloring: mprisRoot.colors.transparentFg
         }
 
         Text {
-            text: "No Media Playing"
+            text: "Nothing playing"
             color: mprisRoot.colors.transparentFg
             font.family: mprisRoot.colors.fontFamily
             font.pixelSize: 14
@@ -131,11 +168,9 @@ ClippingRectangle {
         }
     }
 
-    // Active Player UI
     Item {
         anchors.fill: parent
         visible: !!mprisRoot.player
-        anchors.margins: 16
 
         // Trackpad 2-finger horizontal scroll/swipe & single-finger drag detector
         MouseArea {
@@ -223,510 +258,257 @@ ClippingRectangle {
             }
         }
 
-        // Position Timer to update progress bar smoothly
         Timer {
-            id: progressUpdateTimer
-            running: parent.visible && mprisRoot.context.media.activePlayer && mprisRoot.context.media.activePlayer.playbackState === MprisPlaybackState.Playing
+            running: mprisRoot.active && mprisRoot.isPlaying
             interval: 500
             repeat: true
-            onTriggered: {
-                if (mprisRoot.context.media.activePlayer) {
-                    mprisRoot.context.media.activePlayer.positionChanged();
-                }
-            }
+            triggeredOnStart: true
+            onTriggered: mprisRoot.player?.positionChanged()
         }
 
         ColumnLayout {
             anchors.fill: parent
-            spacing: 16
+            anchors.margins: 14
+            spacing: 0
 
-            // Minimal Carousel Indicator (visible only if there are multiple active players)
+            // Cover and track details
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 6
-                visible: mprisRoot.context.media.players.length > 1
-                Layout.alignment: Qt.AlignHCenter
+                spacing: 14
 
-                Item {
-                    Layout.fillWidth: true
-                } // Left spacer
-
-                Repeater {
-                    model: mprisRoot.context.media.players
-                    delegate: Rectangle {
-                        id: dot
-                        required property var modelData
-
-                        width: mprisRoot.player === modelData ? 14 : 6
-                        height: 6
-                        radius: 3
-
-                        Layout.preferredWidth: width
-                        Layout.preferredHeight: height
-
-                        color: mprisRoot.player === modelData ? mprisRoot.extractedAccentColor : mprisRoot.colors.border
-
-                        Behavior on width {
-                            NumberAnimation {
-                                duration: 150
-                                easing.type: Easing.InOutQuad
-                            }
-                        }
-                        Behavior on color {
-                            ColorAnimation {
-                                duration: 150
-                            }
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: mprisRoot.context.media.activePlayer = dot.modelData
-                        }
-                    }
-                }
-
-                Item {
-                    Layout.fillWidth: true
-                } // Right spacer
-            }
-
-            Item {
-                Layout.fillHeight: true
-            } // Top Spacer
-
-            // Track Info Row
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 16
-
-                // Album Art
                 ClippingRectangle {
-                    width: 64
-                    height: 64
-                    radius: mprisRoot.colors.radiusCompact
-                    color: mprisRoot.colors.contrast
-                    antialiasing: true
+                    implicitWidth: 84
+                    implicitHeight: 84
+                    radius: mprisRoot.colors.radiusExtraLarge
+                    color: Qt.alpha(mprisRoot.accent, 0.18)
+
+                    CImage {
+                        anchors.centerIn: parent
+                        width: 32
+                        height: 32
+                        iconSource: Icons.audioLines
+                        coloring: mprisRoot.accent
+                        visible: cover.status !== Image.Ready
+                    }
 
                     Image {
+                        id: cover
                         anchors.fill: parent
-                        source: (mprisRoot.player && mprisRoot.localArtPath) ? mprisRoot.localArtPath : ""
+                        source: mprisRoot.localArtPath
+                        sourceSize: Qt.size(256, 256)
                         fillMode: Image.PreserveAspectCrop
                         smooth: true
-
-                        // Fallback icon if no album art
-                        CImage {
-                            anchors.centerIn: parent
-                            width: 32
-                            height: 32
-                            iconSource: Icons.audioLines
-                            coloring: mprisRoot.colors.transparentFg
-                            visible: parent.source == ""
-                        }
-                    }
-
-                    // Border Overlay (drawn on top of the image to ensure visibility)
-                    Rectangle {
-                        anchors.fill: parent
-                        color: "transparent"
-                        border.color: mprisRoot.colors.border
-                        border.width: 2
-                        radius: mprisRoot.colors.radiusCompact
+                        mipmap: true
                     }
                 }
 
-                // Metadata Column (Title, Artist)
                 ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: 4
+                    Layout.alignment: Qt.AlignVCenter
+                    spacing: 3
 
                     Text {
-                        text: (mprisRoot.player && mprisRoot.player.trackTitle) ? mprisRoot.player.trackTitle : "Unknown Title"
+                        text: mprisRoot.player?.trackTitle || "Unknown title"
                         color: mprisRoot.colors.fg
                         Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                        maximumLineCount: 2
                         elide: Text.ElideRight
                         font {
                             family: mprisRoot.colors.fontFamily
-                            pixelSize: 15
+                            pixelSize: 17
                             bold: true
                         }
                     }
 
                     Text {
-                        text: (mprisRoot.player && mprisRoot.player.trackArtist) ? mprisRoot.player.trackArtist : "Unknown Artist"
-                        color: mprisRoot.colors.transparentFg
+                        text: mprisRoot.player?.trackArtist || "Unknown artist"
+                        color: mprisRoot.accent
                         Layout.fillWidth: true
                         elide: Text.ElideRight
                         font {
                             family: mprisRoot.colors.fontFamily
                             pixelSize: 13
-                        }
-                    }
-                }
-            }
-
-            // Playback Controls Row
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 16
-
-                Item {
-                    Layout.fillWidth: true
-                } // Left Center Spacer
-
-                // Previous
-                Rectangle {
-                    visible: mprisRoot.player && mprisRoot.player.canGoPrevious
-                    width: 36
-                    height: 36
-                    radius: mprisRoot.colors.radiusCompact
-                    color: prevMouse.containsMouse ? Qt.rgba(mprisRoot.extractedAccentColor.r, mprisRoot.extractedAccentColor.g, mprisRoot.extractedAccentColor.b, 0.15) : mprisRoot.colors.contrast
-                    border.color: prevMouse.containsMouse ? mprisRoot.extractedAccentColor : mprisRoot.colors.border
-                    border.width: 2
-
-                    scale: prevMouse.pressed ? 0.95 : 1.0
-                    Behavior on scale {
-                        NumberAnimation {
-                            duration: 100
-                        }
-                    }
-                    Behavior on color {
-                        ColorAnimation {
-                            duration: 150
-                        }
-                    }
-                    Behavior on border.color {
-                        ColorAnimation {
-                            duration: 150
+                            bold: true
                         }
                     }
 
-                    CImage {
-                        anchors.centerIn: parent
-                        width: 16
-                        height: 16
-                        iconSource: Icons.forward
-                        coloring: prevMouse.containsMouse ? mprisRoot.extractedAccentColor : mprisRoot.colors.fg
-                        rotation: 180
-                        Behavior on coloring {
-                            ColorAnimation {
-                                duration: 150
-                            }
-                        }
-                    }
+                    // One mark per player, click to switch
+                    RowLayout {
+                        Layout.topMargin: 5
+                        spacing: 5
+                        visible: mprisRoot.context.media.players.length > 1
 
-                    MouseArea {
-                        id: prevMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            if (mprisRoot.player) {
-                                mprisRoot.player.previous();
-                            }
-                        }
-                    }
-                }
+                        Repeater {
+                            model: mprisRoot.context.media.players
+                            delegate: Rectangle {
+                                id: dot
+                                required property var modelData
+                                readonly property bool current: mprisRoot.player === modelData
 
-                // Play/Pause
-                Rectangle {
-                    width: 44
-                    height: 44
-                    radius: mprisRoot.colors.radiusCompact
-                    color: playMouse.containsMouse ? mprisRoot.extractedAccentColor : Qt.rgba(mprisRoot.extractedAccentColor.r, mprisRoot.extractedAccentColor.g, mprisRoot.extractedAccentColor.b, 0.2)
-                    border.color: mprisRoot.extractedAccentColor
-                    border.width: 2
+                                implicitWidth: current ? 20 : 6
+                                implicitHeight: 6
+                                radius: 3
+                                color: current ? mprisRoot.accent : Qt.alpha(mprisRoot.accent, 0.3)
 
-                    scale: playMouse.pressed ? 0.95 : 1.0
-                    Behavior on scale {
-                        NumberAnimation {
-                            duration: 100
-                        }
-                    }
-                    Behavior on color {
-                        ColorAnimation {
-                            duration: 200
-                        }
-                    }
-                    Behavior on border.color {
-                        ColorAnimation {
-                            duration: 200
-                        }
-                    }
+                                Behavior on implicitWidth {
+                                    NumberAnimation {
+                                        duration: 200
+                                        easing.type: Easing.OutCubic
+                                    }
+                                }
 
-                    CImage {
-                        anchors.centerIn: parent
-                        width: 18
-                        height: 18
-                        iconSource: (mprisRoot.player && mprisRoot.player.playbackState === MprisPlaybackState.Playing) ? Icons.pause : Icons.play
-                        coloring: playMouse.containsMouse ? mprisRoot.colors.bg : mprisRoot.extractedAccentColor
-                        Behavior on coloring {
-                            ColorAnimation {
-                                duration: 150
-                            }
-                        }
-                    }
-
-                    MouseArea {
-                        id: playMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            if (mprisRoot.player) {
-                                if (mprisRoot.player.playbackState === MprisPlaybackState.Playing) {
-                                    mprisRoot.player.pause();
-                                } else {
-                                    mprisRoot.player.play();
+                                MouseArea {
+                                    anchors.fill: parent
+                                    anchors.margins: -4
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: mprisRoot.context.media.activePlayer = dot.modelData
                                 }
                             }
                         }
                     }
                 }
-
-                // Next
-                Rectangle {
-                    visible: mprisRoot.player && mprisRoot.player.canGoNext
-                    width: 36
-                    height: 36
-                    radius: mprisRoot.colors.radiusCompact
-                    color: nextMouse.containsMouse ? Qt.rgba(mprisRoot.extractedAccentColor.r, mprisRoot.extractedAccentColor.g, mprisRoot.extractedAccentColor.b, 0.15) : mprisRoot.colors.contrast
-                    border.color: nextMouse.containsMouse ? mprisRoot.extractedAccentColor : mprisRoot.colors.border
-                    border.width: 2
-
-                    scale: nextMouse.pressed ? 0.95 : 1.0
-                    Behavior on scale {
-                        NumberAnimation {
-                            duration: 100
-                        }
-                    }
-                    Behavior on color {
-                        ColorAnimation {
-                            duration: 150
-                        }
-                    }
-                    Behavior on border.color {
-                        ColorAnimation {
-                            duration: 150
-                        }
-                    }
-
-                    CImage {
-                        anchors.centerIn: parent
-                        width: 16
-                        height: 16
-                        iconSource: Icons.forward
-                        coloring: nextMouse.containsMouse ? mprisRoot.extractedAccentColor : mprisRoot.colors.fg
-                        Behavior on coloring {
-                            ColorAnimation {
-                                duration: 150
-                            }
-                        }
-                    }
-
-                    MouseArea {
-                        id: nextMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            if (mprisRoot.player) {
-                                mprisRoot.player.next();
-                            }
-                        }
-                    }
-                }
-
-                Item {
-                    Layout.fillWidth: true
-                } // Right Center Spacer
             }
 
-            // Progress Bar / Slider
-            ColumnLayout {
+            // Progress
+            Item {
                 Layout.fillWidth: true
-                spacing: 6
+                Layout.fillHeight: true
 
-                // Time Labels
-                RowLayout {
-                    Layout.fillWidth: true
+                ColumnLayout {
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 2
                     visible: !mprisRoot.isLive
 
-                    Text {
-                        text: mprisRoot.player ? mprisRoot.context.media.formatTime(mprisRoot.player.position) : "0:00"
-                        color: Qt.rgba(mprisRoot.colors.fg.r, mprisRoot.colors.fg.g, mprisRoot.colors.fg.b, 0.8)
-                        font {
-                            family: mprisRoot.colors.fontFamily
-                            pixelSize: 11
-                        }
-                    }
-
-                    Item {
+                    WavyProgress {
+                        id: seekBar
                         Layout.fillWidth: true
+
+                        readonly property real length: Math.max(0, mprisRoot.player?.length ?? 0)
+
+                        value: length > 0 ? mprisRoot.player.position / length : 0
+                        running: mprisRoot.active && mprisRoot.isPlaying && !mprisRoot.isLive
+                        interactive: mprisRoot.player?.canSeek ?? false
+                        color: mprisRoot.accent
+
+                        onSeekRequested: v => {
+                            if (mprisRoot.player && length > 0)
+                                mprisRoot.player.position = v * length;
+                        }
                     }
 
-                    Text {
-                        text: (mprisRoot.player && mprisRoot.player.length > 0) ? "-" + mprisRoot.context.media.formatTime(Math.max(0, mprisRoot.player.length - mprisRoot.player.position)) : "0:00"
-                        color: Qt.rgba(mprisRoot.colors.fg.r, mprisRoot.colors.fg.g, mprisRoot.colors.fg.b, 0.8)
-                        font {
-                            family: mprisRoot.colors.fontFamily
-                            pixelSize: 11
+                    RowLayout {
+                        Layout.fillWidth: true
+
+                        Text {
+                            text: mprisRoot.context.media.formatTime(seekBar.displayValue * seekBar.length)
+                            color: mprisRoot.colors.md3.on_surface_variant
+                            font.family: mprisRoot.colors.fontFamily
+                            font.features: mprisRoot.colors.fixedDigits
+                            font.pixelSize: 12
+                        }
+
+                        Item {
+                            Layout.fillWidth: true
+                        }
+
+                        Text {
+                            text: mprisRoot.context.media.formatTime(seekBar.length)
+                            color: mprisRoot.colors.md3.on_surface_variant
+                            font.family: mprisRoot.colors.fontFamily
+                            font.features: mprisRoot.colors.fixedDigits
+                            font.pixelSize: 12
                         }
                     }
                 }
 
-                // Track Slider (Interactive Seeking - Thinner unified SliderControl style)
-                Item {
-                    id: progressSlider
-                    Layout.fillWidth: true
-                    height: 20
-                    visible: !mprisRoot.isLive
-
-                    property real value: 0
-                    readonly property alias pressed: sliderMouse.pressed
-
-                    Binding {
-                        target: progressSlider
-                        property: "value"
-                        value: (mprisRoot.player && mprisRoot.player.length > 0) ? Math.max(0, Math.min(1, mprisRoot.player.position / mprisRoot.player.length)) : 0
-                        when: mprisRoot.player !== null && !progressSlider.pressed
-                    }
-
-                    // Background Track
-                    ClippingRectangle {
-                        id: track
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        height: 8
-                        radius: mprisRoot.colors.radiusSmall
-                        color: mprisRoot.colors.contrast
-                        border.color: Qt.rgba(mprisRoot.colors.border.r, mprisRoot.colors.border.g, mprisRoot.colors.border.b, 0.4)
-                        border.width: 1
-                        antialiasing: true
-
-                        // Filled Track
-                        Rectangle {
-                            anchors.left: parent.left
-                            anchors.top: parent.top
-                            height: parent.height
-                            width: parent.width * progressSlider.value
-                            color: mprisRoot.extractedAccentColor
-                            Behavior on color {
-                                ColorAnimation {
-                                    duration: 300
-                                }
-                            }
-                        }
-                    }
-
-                    // Thinner handle matching SliderControl style
-                    Rectangle {
-                        id: handle
-                        anchors.verticalCenter: parent.verticalCenter
-                        x: (track.width * progressSlider.value) - (width / 2)
-                        width: 6
-                        height: track.height + 6
-                        radius: mprisRoot.colors.radiusSmall
-                        color: mprisRoot.extractedAccentColor
-                        border.color: Qt.rgba(mprisRoot.colors.border.r, mprisRoot.colors.border.g, mprisRoot.colors.border.b, 0.4)
-                        border.width: 1
-
-                        scale: sliderMouse.pressed ? 0.92 : 1.0
-                        Behavior on scale {
-                            NumberAnimation {
-                                duration: 100
-                            }
-                        }
-                        Behavior on color {
-                            ColorAnimation {
-                                duration: 300
-                            }
-                        }
-                    }
-
-                    MouseArea {
-                        id: sliderMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-
-                        onPressed: mouse => seekTo(mouse.x)
-                        onPositionChanged: mouse => {
-                            if (pressed)
-                                seekTo(mouse.x);
-                        }
-
-                        function seekTo(mouseX) {
-                            if (mprisRoot.player && mprisRoot.player.length > 0) {
-                                const ratio = Math.max(0, Math.min(1, mouseX / width));
-                                progressSlider.value = ratio;
-                                mprisRoot.player.position = ratio * mprisRoot.player.length;
-                            }
-                        }
-                    }
-                }
-
-                // Live Stream Indicator
-                RowLayout {
-                    Layout.fillWidth: true
-                    visible: mprisRoot.isLive
+                // Live streams have no position to show
+                Row {
+                    anchors.centerIn: parent
                     spacing: 8
-                    Layout.alignment: Qt.AlignHCenter
-
-                    Item {
-                        Layout.fillWidth: true
-                    } // Left spacer
+                    visible: mprisRoot.isLive
 
                     Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
                         width: 8
                         height: 8
                         radius: 4
                         color: mprisRoot.colors.red
-                        Layout.alignment: Qt.AlignVCenter
-                        SequentialAnimation on opacity {
-                            running: mprisRoot.isLive && mprisRoot.context.media.activePlayer && mprisRoot.context.media.activePlayer.playbackState === MprisPlaybackState.Playing
-                            loops: Animation.Infinite
-                            NumberAnimation {
-                                from: 0.3
-                                to: 1.0
-                                duration: 800
-                                easing.type: Easing.InOutQuad
-                            }
-                            NumberAnimation {
-                                from: 1.0
-                                to: 0.3
-                                duration: 800
-                                easing.type: Easing.InOutQuad
-                            }
-                        }
-                    }
-                    Text {
-                        text: "IN LIVE"
-                        color: mprisRoot.colors.red
-                        font {
-                            family: mprisRoot.colors.fontFamily
-                            pixelSize: 12
-                            bold: true
-                            letterSpacing: 2
-                        }
-                        Layout.alignment: Qt.AlignVCenter
+                        opacity: mprisRoot.isPlaying ? 1 : 0.4
                     }
 
-                    Item {
-                        Layout.fillWidth: true
-                    } // Right spacer
+                    Text {
+                        text: "Live"
+                        color: mprisRoot.colors.red
+                        font.family: mprisRoot.colors.fontFamily
+                        font.pixelSize: 14
+                        font.bold: true
+                    }
                 }
             }
 
-            Item {
-                Layout.fillHeight: true
-            } // Bottom Spacer
+            // Button group: the pressed button takes room from its neighbours
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+
+                MediaButton {
+                    id: previousButton
+                    implicitWidth: 60 + (pressed ? 12 : (playButton.pressed ? -8 : 0))
+                    accent: mprisRoot.accent
+                    onAccent: mprisRoot.colors.contrast
+                    foreground: mprisRoot.colors.fg
+                    icon: Icons.forward
+                    iconRotation: 180
+                    available: mprisRoot.player?.canGoPrevious ?? false
+                    onActivated: mprisRoot.player.previous()
+
+                    Behavior on implicitWidth {
+                        NumberAnimation {
+                            duration: 220
+                            easing.type: Easing.OutBack
+                        }
+                    }
+                }
+
+                // Pill when paused, rounded square when playing
+                MediaButton {
+                    id: playButton
+                    Layout.fillWidth: true
+                    accent: mprisRoot.accent
+                    onAccent: mprisRoot.colors.contrast
+                    foreground: mprisRoot.colors.fg
+                    filled: true
+                    squared: mprisRoot.isPlaying
+                    iconSize: 24
+                    icon: mprisRoot.isPlaying ? Icons.pause : Icons.play
+                    onActivated: mprisRoot.isPlaying ? mprisRoot.player.pause() : mprisRoot.player.play()
+                }
+
+                MediaButton {
+                    id: nextButton
+                    implicitWidth: 60 + (pressed ? 12 : (playButton.pressed ? -8 : 0))
+                    accent: mprisRoot.accent
+                    onAccent: mprisRoot.colors.contrast
+                    foreground: mprisRoot.colors.fg
+                    icon: Icons.forward
+                    available: mprisRoot.player?.canGoNext ?? false
+                    onActivated: mprisRoot.player.next()
+
+                    Behavior on implicitWidth {
+                        NumberAnimation {
+                            duration: 220
+                            easing.type: Easing.OutBack
+                        }
+                    }
+                }
+            }
         }
     }
 
-    // Border Overlay (drawn on top of all children to guarantee visibility)
+    // Drawn on top of all children so the outline is never covered
     Rectangle {
         anchors.fill: parent
         color: "transparent"

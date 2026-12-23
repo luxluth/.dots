@@ -15,6 +15,8 @@ Rectangle {
     property bool expansion: true
     property string details: ""
     property bool isExpanded: false
+    // Shows the loading shape instead of the icon
+    property bool busy: false
 
     signal clicked
     signal arrowClicked
@@ -74,8 +76,21 @@ Rectangle {
                 anchors.rightMargin: 8
                 spacing: 12
 
-                CImage {
-                    iconSource: root.icon
+                Item {
+                    implicitWidth: 24
+                    implicitHeight: 24
+
+                    CImage {
+                        anchors.fill: parent
+                        iconSource: root.icon
+                        visible: !root.busy
+                    }
+
+                    LoadingShape {
+                        anchors.fill: parent
+                        color: colors.accent
+                        visible: root.busy
+                    }
                 }
 
                 ColumnLayout {

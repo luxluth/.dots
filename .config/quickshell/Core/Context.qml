@@ -12,6 +12,7 @@ Item {
     id: root
 
     property QtObject window: null
+    required property var persisted
 
     // Screen of the focused Hyprland monitor; falls back to the primary bar's screen.
     readonly property ShellScreen focusedScreen: {
@@ -29,6 +30,7 @@ Item {
     property IInhibitor inhibitor: inhibit
     property Blue blt: blue
     property Network network: net
+    property Vpn vpn: vpnService
     property Brightness brightness: bright
     property SystemInfo system: sysInfo
     property Peripherals peripherals: periph
@@ -36,7 +38,7 @@ Item {
     property bool airplaneMode: !network.wifiEnabled && !(blt.adapter?.enabled ?? false)
 
     onAirplaneModeChanged: {
-        root.osd(Icons.plane, airplaneMode ? "Airplane Mode On" : "Airplane Mode Off", airplaneMode ? "Wireless communications disabled" : "Wireless communications enabled");
+        root.osd(Icons.plane, airplaneMode ? "Airplane Mode On" : "Airplane Mode Off", airplaneMode ? "Wi-Fi and Bluetooth off" : "Wireless is back on");
     }
 
     signal popup(string message, var actions, string defaultAction)
@@ -52,6 +54,7 @@ Item {
     property MediaPlayer media: mediaPlayer
 
     function timeAgo(date) {
+        clock.minutes; // read so that bindings calling this refresh every minute
         return notif.timeAgo(date);
     }
 
@@ -74,6 +77,11 @@ Item {
         onConnectionFailed: (name, reasonStr) => {
             root.popup("Failed to connect to " + name + ". " + (reasonStr === "NoSecrets" ? "Incorrect password." : "Please check your network settings."), [{id: "ok", text: "OK", _signal: () => {}}], "ok");
         }
+    }
+
+    Vpn {
+        id: vpnService
+        onFailed: (name, reason) => root.osd(Icons.shield, `${name} failed`, reason)
     }
 
     Blue {
@@ -113,6 +121,7 @@ Item {
 
     Notifier {
         id: notif
+        persisted: root.persisted
         onNotificationReceived: n => root.notificationReceived(n)
     }
 

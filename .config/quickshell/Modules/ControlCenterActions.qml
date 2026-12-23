@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import "../Assets"
 import "../Core"
 
@@ -7,29 +8,39 @@ QtObject {
     required property Context context
     required property Colors colors
 
+    // `isActive` is a function so that flipping a switch does not rebuild this list, which
+    // would recreate every button and cut its animation short
+    readonly property var toggles: actions.filter(a => a.isActive)
+    readonly property var session: ["lock", "logout", "restart", "power"].map(id => actions.find(a => a.id === id))
+
     property var actions: [
         {
-            active: root.context.airplaneMode,
+            id: "airplane",
+            label: "Airplane",
+            isActive: () => root.context.airplaneMode,
             icon: Icons.plane,
             action: (item, proc, wasActive) => {
                 if (wasActive) {
                     root.context.network.wifiEnabled = true;
-                    root.context.blt.adapter.enabled = true;
+                    root.context.blt.setEnabled(true);
                 } else {
                     root.context.network.wifiEnabled = false;
-                    root.context.blt.adapter.enabled = false;
+                    root.context.blt.setEnabled(false);
                 }
             }
         },
         {
-            active: context.dnd,
+            id: "dnd",
+            label: "Silent",
+            isActive: () => root.context.dnd,
             icon: Icons.bellOff,
             action: (item, proc) => {
                 context.dnd = !context.dnd;
             }
         },
         {
-            active: false,
+            id: "logout",
+            label: "Log out",
             icon: Icons.logOut,
             action: (item, proc) => {
                 context.popup("Are you sure you want to logout ?", [
@@ -53,7 +64,8 @@ QtObject {
             }
         },
         {
-            active: false,
+            id: "restart",
+            label: "Restart",
             icon: Icons.rotateCCW,
             action: (item, proc) => {
                 context.popup("Are you sure you want to reboot?", [
@@ -85,17 +97,19 @@ QtObject {
             }
         },
         {
-            active: false,
+            id: "lock",
+            label: "Lock",
             icon: Icons.lock,
             action: (item, proc) => {
-                proc.command = ["fish", "-c", "hyprlock"];
-                proc.running = true;
+                // Detached so the lock screen outlives this button and shell reloads
+                Quickshell.execDetached(["hyprlock"]);
             }
         },
         {
-            active: false,
+            id: "power",
+            label: "Power",
             icon: Icons.power,
-            color: root.colors.red,
+            danger: true,
             action: (item, proc) => {
                 context.popup("Are you sure you want to shutdown the machine ?", [
                     {

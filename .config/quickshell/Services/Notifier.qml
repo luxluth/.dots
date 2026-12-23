@@ -7,6 +7,9 @@ Item {
     property alias tracked: nsTrackedModel
     property alias groups: groupsModel
     property var notificationTimes: ({})
+    // Survives config reloads (see shell.qml). Holds the times as a string, because objects
+    // do not outlive the QML engine that made them.
+    required property var persisted
     signal notificationReceived(Notification notification)
 
     function timeAgo(date) {
@@ -62,6 +65,13 @@ Item {
         }
     }
 
+    function saveTimes() {
+        const times = {};
+        for (const id in notificationTimes)
+            times[id] = notificationTimes[id].getTime();
+        persisted.notificationTimes = JSON.stringify(times);
+    }
+
     ListModel {
         id: nsTrackedModel
     }
@@ -83,7 +93,11 @@ Item {
         }
 
         function handleNewNotification(n) {
-            root.notificationTimes[n.id] = new Date();
+            const arrived = n.lastGeneration ? JSON.parse(root.persisted.notificationTimes)[n.id] : undefined;
+            root.notificationTimes[n.id] = arrived ? new Date(arrived) : new Date();
+            // During a reload the old ones come back one by one: saving then would drop the rest
+            if (!n.lastGeneration)
+                root.saveTimes();
 
             // Flat model for compatibility
             nsTrackedModel.append({
@@ -122,7 +136,8 @@ Item {
                 }
             }
 
-            group.notifications.append({
+            // Newest first
+            group.notifications.insert(0, {
                 notification: n
             });
 
@@ -162,7 +177,9 @@ Item {
         onNotification: n => {
             n.tracked = true;
             handleNewNotification(n);
-            root.notificationReceived(n);
+            // Already shown before the reload
+            if (!n.lastGeneration)
+                root.notificationReceived(n);
         }
     }
 }
