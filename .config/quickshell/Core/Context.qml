@@ -34,6 +34,7 @@ Item {
     property Brightness brightness: bright
     property SystemInfo system: sysInfo
     property Peripherals peripherals: periph
+    property Privacy privacy: privacyService
 
     property bool airplaneMode: !network.wifiEnabled && !(blt.adapter?.enabled ?? false)
 
@@ -112,6 +113,11 @@ Item {
     Peripherals {
         id: periph
         onOsd: (icon, title, subtitle) => root.osd(icon, title, subtitle)
+    }
+
+    Privacy {
+        id: privacyService
+        persisted: root.persisted
     }
 
     SystemClock {

@@ -60,6 +60,7 @@ ShellRoot {
         id: savedState
         reloadableId: "persisted"
         property string notificationTimes: "{}"
+        property int screencasts: 0
     }
 
     Context {
@@ -177,6 +178,10 @@ ShellRoot {
 
     NotificationOsd {
         colors: colors
+        context: ctx
+    }
+
+    PrivacyOverlay {
         context: ctx
     }
 

@@ -29,7 +29,7 @@ PanelWindow {
     property bool hasWindows: root.context.compositor.hasWindows
     property bool isHovered: barMouseArea.containsMouse
     property bool isHyprland: (Quickshell.env("XDG_CURRENT_DESKTOP") || "").toLowerCase() === "hyprland"
-    property bool shouldShowFull: !isHyprland || hasWindows || isHovered || cc.visible || trayContextMenu.visible
+    property bool shouldShowFull: !isHyprland || hasWindows || isHovered || cc.visible || trayContextMenu.visible || dotsMouse.containsMouse
     property bool showFull: shouldShowFull
 
     onShouldShowFullChanged: {
@@ -205,6 +205,30 @@ PanelWindow {
                         onClicked: date.isTime = !date.isTime
                     }
                 }
+            }
+
+            // Outside the row, so that the clock stays centered. Also visible in zen mode.
+            PrivacyDots {
+                id: privacyDots
+                anchors.left: parent.horizontalCenter
+                anchors.leftMargin: dateWrapper.width / 2
+                anchors.verticalCenter: parent.verticalCenter
+                sensors: root.context.privacy.sensors
+
+                Tip {
+                    rootWindow: root
+                    targetItem: privacyDots
+                    watcher: dotsMouse
+                    text: root.context.privacy.summary
+                }
+            }
+
+            MouseArea {
+                id: dotsMouse
+                anchors.centerIn: privacyDots
+                width: privacyDots.width
+                height: 24
+                hoverEnabled: true
             }
 
             //// RIGHT
