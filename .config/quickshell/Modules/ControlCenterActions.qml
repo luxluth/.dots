@@ -101,8 +101,7 @@ QtObject {
             label: "Lock",
             icon: Icons.lock,
             action: (item, proc) => {
-                // Detached so the lock screen outlives this button and shell reloads
-                Quickshell.execDetached([Quickshell.env("HOME") + "/.config/hypr/scripts/lock.sh"]);
+                root.context.compositor.lock();
             }
         },
         {

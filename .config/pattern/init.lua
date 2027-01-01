@@ -4,20 +4,32 @@ local p = pattern
 
 -- add binding to a hook
 p.on("@start", function()
+	p.exec_cmd("wlsunset -T 6000 -t 5500")
 	p.exec_cmd("awww-daemon & " .. VARS.scriptsDir .. "/bg.fish")
 	p.exec_cmd("qs")
 	p.exec_cmd("fcitx5 -d")
 
-	p.exec_cmd(VARS.scriptsDir .. "/portal.fish")
 	p.exec_cmd(VARS.scriptsDir .. "/nvim.fish")
 
-	p.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
-	p.exec_cmd("systemctl --user import-environment DISPLAY WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
+	p.exec_cmd(
+		"dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP; "
+			.. VARS.scriptsDir
+			.. "/portal.fish"
+	)
 	p.exec_cmd("/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1")
 	p.exec_cmd("gnome-keyring-daemon --start --components=pkcs11,secrets,ssh")
 
 	p.exec_cmd("seekr --silent")
 end)
+
+p.config({
+	permissions = {
+		windows = { "qs" },
+		actions = { "qs", "pattern" },
+		input_method = { "fcitx5" },
+		gamma = { "wlsunset" },
+	},
+})
 
 -- Add or update something to the configuartion fragments
 p.config({
@@ -51,10 +63,20 @@ p.gesture({
 	action = "workspace",
 })
 
+p.config({
+	lock = {
+		command = { "qs -p ~/.config/quickshell/Lock", "hyprlock" },
+		permissions = { "screen" }, -- hyprlock needs it
+	},
+})
+
+p.bind("SUPER + L", p.actions.lock()) -- or any free key
+
 -- Binding to actions
 -- Actions are predefined configurable functions
 
 p.bind("SUPER + M", p.actions.quit())
+p.bind("SUPER + F9", p.actions.shortcut({ app = "kitty", id = "talk" }))
 
 p.bind("SUPER + Q", p.actions.window.close())
 p.bind("SUPER + F", p.actions.window.fullscreen())
@@ -68,6 +90,8 @@ p.bind("SUPER + S", p.actions.exec_cmd(VARS.menu))
 p.bind("SUPER + E", p.actions.exec_cmd(VARS.fileManager))
 p.bind("SUPER + C", p.actions.exec_cmd("qs ipc call cc toggle"))
 p.bind("SUPER + R", p.actions.reload_config())
+
+p.bind("Print", p.actions.screenshot())
 
 p.bind("XF86AudioRaiseVolume", p.actions.exec_cmd(VARS.scriptsDir .. "/voldb.fish up"))
 p.bind("XF86AudioLowerVolume", p.actions.exec_cmd(VARS.scriptsDir .. "/voldb.fish down"))

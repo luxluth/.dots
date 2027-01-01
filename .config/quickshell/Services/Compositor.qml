@@ -1,9 +1,15 @@
+import Quickshell
 import Quickshell.Hyprland
+import Quickshell.Io
+import Quickshell.WindowManager
 import QtQuick
 
-// Thin layer over Quickshell's native Hyprland IPC objects (no hyprctl polling).
+// Thin layer over Quickshell's native Hyprland IPC objects (no hyprctl polling), and over
+// the workspaces that other compositors (Pattern) tell panels about.
 Item {
     id: compositor
+
+    readonly property bool isHyprland: (Quickshell.env("XDG_CURRENT_DESKTOP") || "").toLowerCase() === "hyprland"
 
     // Hyprland.activeToplevel keeps the last focused window when switching to an empty
     // workspace, so only accept it if it is really on screen.
@@ -17,22 +23,38 @@ Item {
         // Special workspaces (negative ids) overlay the focused one
         return wsId < 0 && top.wayland?.activated ? top : null;
     }
-    // [class, title] of the focused window
+    // [class, title] of the focused window. Only known on Hyprland.
     readonly property list<string> focused: [activeToplevel?.wayland?.appId ?? activeToplevel?.lastIpcObject?.class ?? "", activeToplevel?.title ?? ""]
 
-    readonly property HyprlandWorkspace focusedWorkspace: Hyprland.focusedWorkspace
-    // HyprlandWorkspace objects sorted by id (special workspaces have negative ids)
-    readonly property var workspaces: [...Hyprland.workspaces.values].sort((a, b) => a.id - b.id)
+    // The same properties as those of a HyprlandWorkspace that we use. The id is the number
+    // that its key has, which changes when a workspace before it is gone.
+    readonly property var windowsets: WindowManager.windowsets.map(set => ({
+                id: Number(set.name),
+                name: set.name,
+                active: set.active,
+                monitor: set.projection?.screens[0] ?? null,
+                windowset: set
+            }))
+
+    readonly property var focusedWorkspace: isHyprland ? Hyprland.focusedWorkspace : (windowsets.find(ws => ws.active) ?? null)
+    // Sorted by id (special workspaces of Hyprland have negative ids)
+    readonly property var workspaces: [...(isHyprland ? Hyprland.workspaces.values : windowsets)].sort((a, b) => a.id - b.id)
     readonly property var workspaceIds: workspaces.map(ws => ws.id)
 
     readonly property bool hasWindows: windowCount(focusedWorkspace) > 0
 
     function windowCount(ws) {
+        // Pattern does not tell, but keeps no empty workspace other than the focused one.
+        if (ws?.windowset)
+            return 1;
         return ws?.toplevels?.values.length ?? 0;
     }
 
     function gotoWorkspace(wid) {
-        Hyprland.dispatch(`hl.dsp.focus({ workspace = ${wid} })`);
+        if (isHyprland)
+            Hyprland.dispatch(`hl.dsp.focus({ workspace = ${wid} })`);
+        else
+            workspaces.find(ws => ws.id === wid)?.windowset.activate();
     }
 
     function gotoWorkspaceStep(dt) {
@@ -52,7 +74,53 @@ Item {
         gotoWorkspace(target);
     }
 
+    // Pattern starts the lock screen itself, and again should it crash. Nobody else may.
+    function lock() {
+        if (isHyprland)
+            lockByScript();
+        else if (!lockRequest.connected)
+            lockRequest.connected = true;
+    }
+
+    function lockByScript() {
+        // Detached so the lock screen outlives this button and shell reloads
+        Quickshell.execDetached([Quickshell.env("HOME") + "/.config/hypr/scripts/lock.sh"]);
+    }
+
+    Socket {
+        id: lockRequest
+        path: `${Quickshell.env("XDG_RUNTIME_DIR")}/pattern/${Quickshell.env("WAYLAND_DISPLAY")}.actions`
+        property bool answered: false
+
+        onConnectedChanged: {
+            if (!connected)
+                return;
+            answered = false;
+            write('{"action":"lock"}\n');
+            flush();
+        }
+        parser: SplitParser {
+            onRead: line => {
+                lockRequest.answered = true;
+                lockRequest.connected = false;
+                const answer = JSON.parse(line);
+                if (!answer.ok) {
+                    console.warn("Pattern does not lock the screen:", answer.error);
+                    compositor.lockByScript();
+                }
+            }
+        }
+        onError: error => {
+            if (connected || answered)
+                return;
+            console.warn("Cannot ask Pattern to lock the screen");
+            compositor.lockByScript();
+        }
+    }
+
     Component.onCompleted: {
+        if (!isHyprland)
+            return;
         Hyprland.refreshWorkspaces();
         Hyprland.refreshToplevels();
     }
