@@ -22,8 +22,25 @@ PanelWindow {
     anchors.top: true
     anchors.left: true
     anchors.right: true
-    implicitHeight: root.isHyprland ? 40 : 30
+    // On Pattern, with room to float in the overview. Windows only leave space for the bar.
+    implicitHeight: root.isHyprland ? 40 : 60
+    exclusiveZone: root.isHyprland ? 40 : 30
     color: "transparent"
+    mask: Region {
+        item: root.isHyprland ? barMouseArea : bar
+    }
+
+    // In Pattern's overview the bar becomes a pill about the chosen workspace, as far as
+    // the overview is open
+    readonly property var overview: root.context.compositor.overview
+    readonly property real pill: overview.progress
+    // The usual contents are gone before those of the pill appear
+    readonly property real usualOpacity: Math.max(0, 1 - pill * 2.5)
+    readonly property real pillOpacity: Math.max(0, pill * 2.5 - 1.5)
+
+    function between(from, to) {
+        return from + (to - from) * pill;
+    }
 
     property alias ccBtn: batItem
     property bool hasWindows: root.context.compositor.hasWindows
@@ -55,21 +72,24 @@ PanelWindow {
     }
 
     Rectangle {
-        anchors.fill: parent
-        anchors.topMargin: root.isHyprland ? 5 : 0
-        anchors.leftMargin: root.isHyprland ? 10 : 0
-        anchors.rightMargin: root.isHyprland ? 10 : 0
-        anchors.bottomMargin: root.isHyprland ? 5 : 0
+        id: bar
+
+        // Even, so that the clock does not move by half a pixel
+        width: root.isHyprland ? root.width - 20 : Math.round(root.between(root.width, pillContent.fullWidth) / 2) * 2
+        height: root.isHyprland ? root.height - 10 : Math.round(root.between(30, 40))
+        x: (root.width - width) / 2
+        y: root.isHyprland ? 5 : Math.round(root.between(0, 12))
         color: root.isHyprland ? (showFull ? root.colors.transparentBg : "transparent") : root.colors.bg
-        border.width: root.isHyprland ? (showFull ? 2 : 0) : 0
-        border.color: root.colors.muted
-        radius: root.isHyprland ? root.colors.radiusMedium : 0
+        border.width: root.isHyprland ? (showFull ? 2 : 0) : (root.pill > 0 ? 1 : 0)
+        border.color: root.isHyprland ? root.colors.muted : Qt.alpha(root.colors.muted, root.pill)
+        radius: root.isHyprland ? root.colors.radiusMedium : root.between(0, height / 2)
         Behavior on color {
             ColorAnimation {
                 duration: 250
             }
         }
         Behavior on border.width {
+            enabled: root.isHyprland
             NumberAnimation {
                 duration: 250
             }
@@ -77,14 +97,15 @@ PanelWindow {
 
         Item {
             anchors.fill: parent
-            anchors.leftMargin: -4
-            anchors.rightMargin: 4
+            anchors.leftMargin: -4 * (1 - root.pill)
+            anchors.rightMargin: 4 * (1 - root.pill)
 
             //// LEFT
             RowLayout {
-                opacity: showFull ? 1.0 : 0.0
+                opacity: showFull ? root.usualOpacity : 0.0
                 visible: opacity > 0
                 Behavior on opacity {
+                    enabled: root.isHyprland
                     NumberAnimation {
                         duration: 250
                     }
@@ -231,12 +252,84 @@ PanelWindow {
                 hoverEnabled: true
             }
 
+            //// THE CHOSEN WORKSPACE, on both sides of the clock
+            Item {
+                id: pillContent
+                anchors.fill: parent
+                opacity: root.pillOpacity
+                visible: opacity > 0
+
+                readonly property var windows: root.overview.windows
+                readonly property int shownIcons: 5
+                readonly property real side: Math.max(chosenRow.implicitWidth, chosenText.width + privacyDots.width)
+                property real fullWidth: dateWrapper.width + 2 * (side + 26)
+                Behavior on fullWidth {
+                    NumberAnimation {
+                        duration: 220
+                        easing.type: Easing.OutCubic
+                    }
+                }
+
+                RowLayout {
+                    id: chosenRow
+                    anchors.left: parent.left
+                    anchors.leftMargin: 18
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 8
+
+                    Text {
+                        text: root.overview.number || "+"
+                        color: root.colors.fg
+                        font {
+                            family: root.colors.fontFamily
+                            features: root.colors.fixedDigits
+                            pixelSize: 14
+                            bold: true
+                        }
+                    }
+
+                    Repeater {
+                        model: pillContent.windows.slice(0, pillContent.shownIcons)
+
+                        delegate: IconImage {
+                            required property var modelData
+                            implicitSize: 18
+                            source: Quickshell.iconPath(DesktopEntries.heuristicLookup(modelData.app_id)?.icon ?? modelData.app_id, "application-x-executable")
+                        }
+                    }
+                }
+
+                Text {
+                    id: chosenText
+                    anchors.right: parent.right
+                    anchors.rightMargin: 18
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.min(implicitWidth, 180)
+                    elide: Text.ElideRight
+                    text: {
+                        const windows = pillContent.windows;
+                        if (root.overview.chosen === null)
+                            return "New workspace";
+                        if (windows.length === 0)
+                            return "Empty";
+                        return windows.length === 1 ? (windows[0].title || windows[0].app_id) : `${windows.length} windows`;
+                    }
+                    color: root.colors.transparentFg
+                    font {
+                        family: root.colors.fontFamily
+                        pixelSize: 13
+                        bold: true
+                    }
+                }
+            }
+
             //// RIGHT
             RowLayout {
                 id: rightSection
-                opacity: (showFull || root.context.power.batteryLow) ? 1.0 : 0.0
+                opacity: (showFull || root.context.power.batteryLow) ? root.usualOpacity : 0.0
                 visible: opacity > 0
                 Behavior on opacity {
+                    enabled: root.isHyprland
                     NumberAnimation {
                         duration: 250
                     }

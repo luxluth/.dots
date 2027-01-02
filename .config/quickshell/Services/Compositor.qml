@@ -74,6 +74,41 @@ Item {
         gotoWorkspace(target);
     }
 
+    // Pattern's overview of all workspaces. It stays closed on Hyprland.
+    readonly property QtObject overview: QtObject {
+        id: overview
+
+        // 0 is closed and 1 is open. It follows the fingers that hold it on the way.
+        property real progress: 0
+        // Of the workspace that is chosen there: null is a new one.
+        property var chosen: null
+
+        property var workspaces: []
+        property var allWindows: []
+
+        readonly property int number: workspaces.find(ws => ws.id === chosen)?.number ?? 0
+        readonly property var windows: chosen === null ? [] : allWindows.filter(w => w.workspace === chosen)
+    }
+
+    Socket {
+        id: patternEvents
+        path: `${Quickshell.env("XDG_RUNTIME_DIR")}/pattern/${Quickshell.env("WAYLAND_DISPLAY")}.events`
+        connected: !compositor.isHyprland
+        parser: SplitParser {
+            onRead: line => {
+                const event = JSON.parse(line);
+                if (event.event === "overview") {
+                    overview.progress = event.progress ?? (event.open ? 1 : 0);
+                    overview.chosen = event.workspace;
+                } else if (event.event === "workspaces") {
+                    overview.workspaces = event.workspaces;
+                } else if (event.event === "windows") {
+                    overview.allWindows = event.windows;
+                }
+            }
+        }
+    }
+
     // Pattern starts the lock screen itself, and again should it crash. Nobody else may.
     function lock() {
         if (isHyprland)

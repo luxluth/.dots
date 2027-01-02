@@ -1,8 +1,1 @@
-{
-  "workspace": {
-    "library": ["."]
-  },
-  "diagnostics": {
-    "globals": ["pattern"]
-  }
-}
+{ "runtime": { "version": "Lua 5.5" } }

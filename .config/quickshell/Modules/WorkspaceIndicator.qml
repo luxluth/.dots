@@ -63,7 +63,9 @@ Item {
 
             if (newId !== root.lastWorkspaceId) {
                 root.lastWorkspaceId = newId;
-                root.trigger();
+                // The overview has just shown it
+                if (root.context.compositor.overview.progress === 0)
+                    root.trigger();
             }
         }
     }
